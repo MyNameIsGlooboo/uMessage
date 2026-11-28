@@ -3,7 +3,7 @@ uMessage is a full SMS and MMS app built to stop spam. Make it your default mess
 <b>How it decides</b>
 • Every sender's chat is in one place, Messages or Spam. A chat is never split.
 • Contacts, people you wrote to and senders of a clear verification code stay in Messages. You can see and edit both lists in your rules.
-• Chats from other unknown senders go to Spam, silently. A small number on the Spam tab shows what is new.
+• Chats from other unknown senders go to Spam with no notification per text; a weekly summary (on by default) counts them. A small number on the Spam tab shows what is new.
 • Block a sender and the whole chat moves to Spam. Blocked senders never notify you, not even for a code.
 • The spam filter is one switch, on by default. When it is off, only senders you blocked go to Spam.
 
@@ -22,7 +22,7 @@ uMessage is a full SMS and MMS app built to stop spam. Make it your default mess
 • Reply to an unknown sender in Spam and the chat moves to Messages.
 • Group chats always stay in Messages.
 • Picture messages (MMS) in Spam download only when small (up to 1 MB) and not roaming.
-• Optional: a quiet notification for each Spam text. Off by default.
+• Optional: a quiet notification for texts from unknown senders. Off by default.
 
 <b>A complete messaging app</b>
 • Group messages, photos and video, search, drafts, scheduled sending and an emoji picker.
