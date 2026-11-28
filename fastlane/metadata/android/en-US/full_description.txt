@@ -40,7 +40,7 @@ Forwarding is optional and off by default. A rule you create in Settings > Forwa
 <b>Private by design</b>
 uMessage has no internet permission, so it cannot connect to the internet. It sends only the texts you write or ask it to send, and your forwards if you set any up. No ads, no analytics, no accounts, no tracking. Your rules and settings stay on your device and are left out of cloud backups. Your texts live in the phone's message store, so a phone backup of text messages can include them, spam too.
 
-uMessage does not support RCS and filters texts only. Numbers on Android's own block list show in Spam, and Android also stops their calls.
+uMessage does not support RCS and filters messages only, not calls. Numbers on Android's own block list show in Spam, and Android also stops their calls.
 
 uMessage is free and open-source software under the GNU GPL v3, based on Fossify Messages. It is not affiliated with the Fossify project.
 Source code: https://github.com/MyNameIsGlooboo/uMessage
