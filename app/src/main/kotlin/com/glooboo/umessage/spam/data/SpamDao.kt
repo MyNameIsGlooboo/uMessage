@@ -100,6 +100,10 @@ interface SpamDao {
     @Query("SELECT COUNT(*) FROM spam_events WHERE type = :type AND timestamp >= :since")
     fun observeEventCountSince(type: SpamEventType, since: Long): Flow<Int>
 
+    /** Blocking twin of [observeEventCountSince] for the weekly digest; same lower bound (`timestamp >= since`). */
+    @Query("SELECT COUNT(*) FROM spam_events WHERE type = :type AND timestamp >= :since")
+    fun countEventsSince(type: SpamEventType, since: Long): Int
+
     /** D3 A: adds a member; a sender already in the group keeps its row (and its first join time). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     fun insertMember(member: AllowGroupMemberEntity): Long

@@ -5,9 +5,11 @@ import com.glooboo.umessage.helpers.MessageCategory
 import com.glooboo.umessage.spam.engine.OtpDetector
 
 /**
- * I08: the numbers of the weekly summary. [held] is how many texts reached the chats in Spam in the last week,
- * [important] how many of those look like a verification code or a bank alert, the kinds of text a person would not
- * want to miss. Counts only: the summary never carries a message text or a number. Pure JVM.
+ * I08: the numbers of the weekly summary. [held] is the main number: the week's blocked-event count, the same count
+ * the Spam tab shows (the text-only [computeTexts] fills it with the texts it counts). [important] is how many of the
+ * week's Spam texts still in the cache look like a verification code or a bank alert, the kinds of text a person would
+ * not want to miss, and never more than [held]. Counts only: the summary never carries a message text or a number.
+ * Pure JVM.
  */
 data class WeeklyDigest(val held: Int, val important: Int) {
 
@@ -26,11 +28,24 @@ data class WeeklyDigest(val held: Int, val important: Int) {
          * allows [ARRIVAL_GRACE_MS]: the text that put its chat in Spam counts.
          */
         fun computeTexts(texts: List<SpamText>, nowMillis: Long): WeeklyDigest {
-            val recent = texts.filter {
-                it.receivedAt >= nowMillis - WEEK_MS && it.receivedAt <= nowMillis &&
-                    it.receivedAt / SECOND_MS >= (it.since - ARRIVAL_GRACE_MS) / SECOND_MS
-            }
+            val recent = recentTexts(texts, nowMillis)
             return WeeklyDigest(held = recent.size, important = recent.count(::looksImportant))
+        }
+
+        /**
+         * The digest of the week's [held] events, with [important] still taken from the [texts] as [computeTexts]
+         * does, but never above [held]. The event count keeps texts the user deleted or marked Not spam, so [held] can
+         * be larger than what the cache still holds; a text that is gone simply adds nothing to [important].
+         */
+        fun computeTexts(texts: List<SpamText>, nowMillis: Long, held: Int): WeeklyDigest {
+            val important = recentTexts(texts, nowMillis).count(::looksImportant)
+            return WeeklyDigest(held = held, important = important.coerceAtMost(held))
+        }
+
+        /** The texts of the last week that arrived while their chat was in Spam, with the H-15 grace. */
+        private fun recentTexts(texts: List<SpamText>, nowMillis: Long): List<SpamText> = texts.filter {
+            it.receivedAt >= nowMillis - WEEK_MS && it.receivedAt <= nowMillis &&
+                it.receivedAt / SECOND_MS >= (it.since - ARRIVAL_GRACE_MS) / SECOND_MS
         }
 
         /** Codes (also with a link) and bank alerts without a link: phishing copies the latter (see Blocked tab). */

@@ -19,7 +19,8 @@ import com.glooboo.umessage.spam.FirstRun
  * I08: posts the weekly summary of what was blocked, when it is due and anything was. One quiet notification on its
  * own low-importance channel; on the lock screen it shows only its title, no counts. Tapping it opens the Blocked tab.
  *
- * Provider truth (section 5): it counts the received texts of the chats in Spam (from the message cache), waits until
+ * Provider truth (section 5): the main number is the week's BLOCKED events, the same count the Spam tab shows; the
+ * important number still comes from the received texts of the chats in Spam (from the message cache). It waits until
  * the first sort is published, like the other daily jobs (3.5), and opens the Spam tab of the main screen.
  */
 object DigestNotifier {
@@ -39,17 +40,23 @@ object DigestNotifier {
     internal const val MMS_DOWNLOAD_GRACE_MS = 24L * 60 * 60 * 1000
 
     /**
-     * H-9: until when the Spam count is not read again after a check found the week not up yet; the daily checks run
-     * after every received text, so this keeps the query to about one an hour.
+     * H-9: until when the counts are not read again after a check found the week not up yet; the daily checks run
+     * after every received text, so this keeps the queries to about one an hour.
      */
     @Volatile
     private var notDueUntil = 0L
 
-    /** Test seam: the one Spam count read ([spamTexts]); a test makes it fail or counts its calls. */
+    /** Test seam: the one Spam text read ([spamTexts]); a test makes it fail or counts its calls. */
     @VisibleForTesting
     @Volatile
     internal var readSpamTexts: (Context, Long) -> List<WeeklyDigest.SpamText> =
         { context, now -> spamTexts(context, now) }
+
+    /** Test seam: the one event count read ([spamEventCount]); a test makes it fail or counts its calls. */
+    @VisibleForTesting
+    @Volatile
+    internal var readSpamEventCount: (Context, Long) -> Int =
+        { context, now -> spamEventCount(context, now) }
 
     /** Tests: forgets [notDueUntil]. */
     @VisibleForTesting
@@ -68,14 +75,15 @@ object DigestNotifier {
     }
 
     /**
-     * The digest when the week is up (and claimed); null when it is not, or the count failed. Provider truth (H-9):
-     * counted before the week is claimed, so a failed read does not cost that week's digest; a check that finds the
-     * week not up pauses the count for [NOT_DUE_PAUSE_MS].
+     * The digest when the week is up (and claimed); null when it is not, or either count failed. Provider truth
+     * (H-9): both counts are read before the week is claimed, so a failed read does not cost that week's digest; a
+     * check that finds the week not up pauses the reads for [NOT_DUE_PAUSE_MS].
      */
     private fun spamDigest(context: Context, prefs: CleanupPrefs, now: Long): WeeklyDigest? {
         if (now in 0 until notDueUntil) return null
+        val held = runCatching { readSpamEventCount(context, now) }.getOrNull() ?: return null
         val texts = runCatching { readSpamTexts(context, now) }.getOrNull() ?: return null
-        if (prefs.claimDigest(now)) return WeeklyDigest.computeTexts(texts, now)
+        if (prefs.claimDigest(now)) return WeeklyDigest.computeTexts(texts, now, held)
         notDueUntil = now + NOT_DUE_PAUSE_MS
         return null
     }
@@ -85,12 +93,23 @@ object DigestNotifier {
 
     /**
      * Provider truth: the received texts of the last week in the chats now in Spam, each with the time its chat
-     * entered Spam, in one query (H-9). Blocking; throws when the cache cannot be read.
+     * entered Spam, in one query (H-9). They give the important number; the main number is [spamEventCount].
+     * Blocking; throws when the cache cannot be read.
      */
     internal fun spamTexts(context: Context, now: Long): List<WeeklyDigest.SpamText> {
         val from = ((now - WeeklyDigest.WEEK_MS) / MILLIS).toInt()
         return MessagesDatabase.getInstance(context.applicationContext).MessagesDao().getSpamDigestRows(from)
             .map { WeeklyDigest.SpamText(it.sender, it.body, it.date * MILLIS, sinceFor(it)) }
+    }
+
+    /**
+     * The main number of the digest: the BLOCKED events since the start of the week, using the same lower bound as
+     * the Spam tab. Blocking; throws when the database cannot be read.
+     */
+    internal fun spamEventCount(context: Context, now: Long): Int {
+        val since = now - WeeklyDigest.WEEK_MS
+        return SpamDatabase.getInstance(context.applicationContext).spamDao()
+            .countEventsSince(SpamEventType.BLOCKED, since)
     }
 
     /** When [row] counts from: its chat's spam_since, for a late MMS moved back by [MMS_DOWNLOAD_GRACE_MS] (H-20). */

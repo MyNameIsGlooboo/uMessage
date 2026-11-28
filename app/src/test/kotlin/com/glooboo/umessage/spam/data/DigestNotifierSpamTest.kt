@@ -19,6 +19,7 @@ import com.glooboo.umessage.spam.FirstRunState
 import com.glooboo.umessage.spam.FirstRunStore
 import com.glooboo.umessage.spam.SpamThread
 import com.glooboo.umessage.spam.engine.SpamCause
+import com.glooboo.umessage.testing.SpamTestWiring
 import com.glooboo.umessage.testing.offMainThread
 import com.glooboo.umessage.testing.resetSharedMessagesDatabase
 import com.google.common.truth.Truth.assertThat
@@ -29,8 +30,9 @@ import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 
 /**
- * Provider truth, step H (section 5): the weekly summary counts the received texts of the chats in Spam that arrived
- * there in the last week, waits for the first sort, and opens the Spam tab, not the old list. Fake numbers only.
+ * Provider truth, step H (section 5): the weekly summary's main number is the week's BLOCKED events (the Spam tab's
+ * count), its important number comes from the received texts of the chats in Spam, it waits for the first sort, and it
+ * opens the Spam tab, not the old list. Fake numbers only.
  */
 @RunWith(AndroidJUnit4::class)
 class DigestNotifierSpamTest {
@@ -38,6 +40,7 @@ class DigestNotifierSpamTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val now = 50 * CleanupPrefs.DIGEST_INTERVAL_MS
     private val since = now - 3 * DAY_MS
+    private lateinit var spamDb: SpamDatabase
 
     private val manager get() = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     private val notifications get() = shadowOf(manager).allNotifications
@@ -48,7 +51,10 @@ class DigestNotifierSpamTest {
         context.cleanupPrefs.digestOn = true
         context.cleanupPrefs.claimDigest(now - CleanupPrefs.DIGEST_INTERVAL_MS)
         writeState(FirstRunState(phase = FirstRunPhase.DONE, sortPublished = true))
+        spamDb = SpamTestWiring.freshSpamDatabase(context)
         offMainThread {
+            spamDb.spamDao().insertEvent(SpamEventEntity(type = SpamEventType.BLOCKED, timestamp = now - DAY_MS))
+            spamDb.spamDao().insertEvent(SpamEventEntity(type = SpamEventType.BLOCKED, timestamp = now - 2 * DAY_MS))
             context.conversationsDB.insertOrUpdate(
                 Conversation(
                     threadId = SPAM, snippet = "", date = 0, read = true, title = SENDER, photoUri = "",
@@ -71,8 +77,10 @@ class DigestNotifierSpamTest {
     fun tearDown() {
         DigestNotifier.resetDueGuard()
         DigestNotifier.readSpamTexts = { context, now -> DigestNotifier.spamTexts(context, now) }
+        DigestNotifier.readSpamEventCount = { context, now -> DigestNotifier.spamEventCount(context, now) }
         writeState(FirstRunState())
         resetSharedMessagesDatabase()
+        SpamTestWiring.clearSpamDatabase()
     }
 
     private fun writeState(state: FirstRunState) {
@@ -112,10 +120,11 @@ class DigestNotifierSpamTest {
             .isEqualTo(NotificationManager.IMPORTANCE_LOW)
     }
 
-    /** I08: a week in which no text arrived in Spam posts nothing. */
+    /** I08: a week in which no text was blocked posts nothing. */
     @Test
     fun nothingIsPostedWhenNothingWasCounted() {
-        // Only texts that do not count: one from before its chat went to Spam, one older than a week.
+        // No event, and only texts that do not count: one from before its chat went to Spam, one older than a week.
+        DigestNotifier.readSpamEventCount = { _, _ -> 0 }
         DigestNotifier.readSpamTexts = { _, _ ->
             listOf(
                 WeeklyDigest.SpamText(SENDER, "Cheap loans", receivedAt = since - DAY_MS, since = since),
@@ -171,6 +180,45 @@ class DigestNotifierSpamTest {
 
         DigestNotifier.readSpamTexts = { c, at -> DigestNotifier.spamTexts(c, at) }
         assertThat(offMainThread { DigestNotifier.postIfDue(context, now) }).isTrue()
+    }
+
+    @Test
+    fun aFailedEventCountKeepsTheWeek() {
+        DigestNotifier.readSpamEventCount = { _, _ -> error("events gone") }
+        assertThat(offMainThread { DigestNotifier.postIfDue(context, now) }).isFalse()
+
+        DigestNotifier.readSpamEventCount = { c, at -> DigestNotifier.spamEventCount(c, at) }
+        assertThat(offMainThread { DigestNotifier.postIfDue(context, now) }).isTrue()
+    }
+
+    /** The main number comes from the week's events: a text gone from the chats still counts. */
+    @Test
+    fun aTextThatLeftTheSpamChatsStillCountsByItsEvent() {
+        offMainThread { context.messagesDB.delete(2, isMMS = false) }
+
+        val texts = offMainThread { DigestNotifier.spamTexts(context, now) }
+        assertThat(WeeklyDigest.computeTexts(texts, now).held).isEqualTo(1)
+        assertThat(offMainThread { DigestNotifier.postIfDue(context, now) }).isTrue()
+
+        val text = notifications.single().extras.getCharSequence(Notification.EXTRA_TEXT).toString()
+        assertThat(text).contains("2")
+    }
+
+    /** The event count uses the Spam tab's lower bound (>=) and only BLOCKED events. */
+    @Test
+    fun theEventCountUsesTheSameLowerBoundAsTheSpamTab() {
+        offMainThread {
+            spamDb.spamDao().insertEvent(
+                SpamEventEntity(type = SpamEventType.BLOCKED, timestamp = now - WeeklyDigest.WEEK_MS)
+            )
+            spamDb.spamDao().insertEvent(
+                SpamEventEntity(type = SpamEventType.BLOCKED, timestamp = now - WeeklyDigest.WEEK_MS - 1)
+            )
+            spamDb.spamDao().insertEvent(SpamEventEntity(type = SpamEventType.RESTORED, timestamp = now - DAY_MS))
+        }
+
+        // The two seeded events, plus the one exactly at the lower bound.
+        assertThat(offMainThread { DigestNotifier.spamEventCount(context, now) }).isEqualTo(3)
     }
 
     @Test
