@@ -8,7 +8,8 @@ Fill them in before the release goes to review. The texts are honest and short; 
 
 Sensitive permissions in the manifest: `READ_SMS`, `WRITE_SMS`, `SEND_SMS`, `RECEIVE_SMS`, `RECEIVE_MMS` (SMS and Call
 Log form); `SCHEDULE_EXACT_ALARM` (no form expected, see section 3); `FOREGROUND_SERVICE_DATA_SYNC` (Foreground service form); `ACCESS_COARSE_LOCATION`,
-`ACCESS_FINE_LOCATION` (Location); `CALL_PHONE` (no form, but a core-feature check).
+`ACCESS_FINE_LOCATION` (Location); `CALL_PHONE` (no form, but a core-feature check). Also requested:
+`READ_CONTACTS`, `READ_PHONE_STATE` and `POST_NOTIFICATIONS`.
 
 ## 1. SMS and Call Log (App content > Sensitive app permissions)
 
@@ -39,7 +40,8 @@ Log form); `SCHEDULE_EXACT_ALARM` (no form expected, see section 3); `FOREGROUND
   `READ_EXTERNAL_STORAGE` (`tools:node="remove"`), `RecentPhotosFlavor.AVAILABLE` is false in the gplay source set, so
   `RecentPhotosRow` returns early and never asks, and the system photo picker stays. The foss build keeps the row.
   `checkPlayManifestGplayRelease` (build.gradle.kts, run before `bundleGplayRelease`, `assembleGplayRelease` and
-  `check`) fails the build if the merged gplay manifest has INTERNET, ACCESS_NETWORK_STATE or either photo permission.
+  `check`) fails the build if the merged gplay manifest has INTERNET, ACCESS_NETWORK_STATE, READ_MEDIA_IMAGES or READ_MEDIA_VISUAL_USER_SELECTED. The check does not
+  look for `READ_EXTERNAL_STORAGE`.
   If this form is no longer needed, leave it unanswered or declare "no photo permission" in Play Console.
 
 ## 3. Exact alarms (`SCHEDULE_EXACT_ALARM`)
