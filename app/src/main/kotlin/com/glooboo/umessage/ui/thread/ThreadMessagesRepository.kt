@@ -90,12 +90,15 @@ class ThreadMessagesRepository(
 
     fun update(transform: (List<Message>) -> List<Message>): List<Message> = store.update(transform)
 
-    /** Shows the app's cached copy: expired scheduled messages are dropped, and at most one page is kept. */
+    /**
+     * Shows the app's cached copy: expired scheduled messages are dropped. A normal chat keeps at most one page;
+     * the bin view keeps every binned row.
+     */
     fun loadCached(threadId: Long, recycleBin: Boolean, expected: Int = generation): List<Message> {
         var cached = runCatching { source.cached(threadId, recycleBin) }.getOrDefault(emptyList())
         source.clearExpiredScheduled(threadId, cached)
         cached = cached.filterNot { it.isExpiredScheduled(now()) }.toSortedMessages()
-        if (cached.size > MESSAGES_LIMIT) cached = cached.takeLast(MESSAGES_LIMIT)
+        if (!recycleBin && cached.size > MESSAGES_LIMIT) cached = cached.takeLast(MESSAGES_LIMIT)
         store.setIf(expected, cached)
         return cached
     }
@@ -114,7 +117,16 @@ class ThreadMessagesRepository(
      * Pages in the messages before [cutoff]. An empty page marks the history as complete only when the provider
      * confirms nothing older exists, so a provider hiccup is retried on the next scroll.
      */
-    fun fetchOlder(threadId: Long, cutoff: Int, expected: Int = generation): List<Message> {
+    fun fetchOlder(
+        threadId: Long,
+        cutoff: Int,
+        expected: Int = generation,
+        recycleBin: Boolean = false,
+    ): List<Message> {
+        if (recycleBin) {
+            store.runIf(expected) { allFetched = true }
+            return emptyList()
+        }
         val older = source.older(threadId, cutoff, current)
         if (older.isEmpty()) {
             val exhausted = isHistoryExhausted(pageSize = 0, probeHasOlder = source.hasOlder(threadId, cutoff))
@@ -144,7 +156,13 @@ class ThreadMessagesRepository(
      * After a new message or a delivery report: merges [fresh] (the provider's newest page, without scheduled
      * messages) with the scheduled ones, keeping older history already paged in, and drops recycled messages.
      */
-    fun refresh(threadId: Long, fresh: List<Message>, expected: Int = generation): List<Message> {
+    fun refresh(
+        threadId: Long,
+        fresh: List<Message>,
+        expected: Int = generation,
+        recycleBin: Boolean = false,
+    ): List<Message> {
+        if (recycleBin) return current
         allFetched = false
         val freshIsWholeThread = fresh.size < MESSAGES_LIMIT
         val scheduled = source.scheduled(threadId).filterNot { it.isExpiredScheduled(now()) }
@@ -189,8 +207,9 @@ class ContextThreadMessageSource(private val context: Context) : ThreadMessageSo
     override val useRecycleBin: Boolean get() = context.config.useRecycleBin
 
     override fun cached(threadId: Long, recycleBin: Boolean): List<Message> = when {
-        // PF1: only the newest page is read; older messages come from the provider while scrolling.
-        recycleBin -> context.messagesDB.getNewestRecycleBinThreadMessages(threadId, MESSAGES_LIMIT)
+        // PF1: only the newest page is read; older messages come from the provider while scrolling. The bin has no
+        // provider history, so it reads every binned row (the bin view never pages).
+        recycleBin -> context.messagesDB.getThreadMessagesFromRecycleBin(threadId)
         context.config.useRecycleBin -> context.messagesDB.getNewestNonRecycledThreadMessages(threadId, MESSAGES_LIMIT)
         else -> context.messagesDB.getNewestThreadMessages(threadId, MESSAGES_LIMIT)
     }
