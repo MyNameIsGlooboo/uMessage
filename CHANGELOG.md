@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-11-29
+First public release.
+### Fixed
+- The weekly Spam summary now shows the same 7-day number as the Spam tab
+- A chat opened from the recycle bin shows only the messages in the bin. Before, scrolling up also showed other messages of that chat, and Delete forever hid them while they stayed on the phone
+### Changed
+- The privacy policy now also describes read aloud, voice typing, what the forwarding log holds, and which pictures have location and camera details removed
+
 ## [0.5.3] - 2026-11-26
 ### Fixed
 - Recycle bin: a permanent delete now first checks that the message in the phone's store is still the one that was moved to the bin. A different message under the same internal number is left alone, and nothing is deleted when the store cannot be read

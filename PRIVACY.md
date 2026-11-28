@@ -1,6 +1,6 @@
 # uMessage Privacy Policy
 
-Effective date: 2026-11-22
+Effective date: 2026-11-29
 
 This policy covers the Android app uMessage (package `com.glooboo.spamless`).
 

@@ -1,0 +1,6 @@
+uMessage 1.0, the first public release!
+• SMS app that moves chats from unknown senders to a Spam tab
+• Nothing is deleted for you: you can bring any chat back
+• Fully offline: no internet permission, no ads, no tracking
+• Fixed: the weekly Spam summary matches the number on the Spam tab
+• Fixed: a chat opened from the recycle bin shows only deleted messages
