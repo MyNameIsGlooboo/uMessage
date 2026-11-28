@@ -1135,6 +1135,7 @@ open class ThreadActivity : ComposeSimpleActivity() {
     }
 
     private fun retryFailedMessage(failedKey: MessageKey, text: String) {
+        if (isRecycleBin) return
         // Matched by id and type: SMS 57 and MMS 57 are different messages (MessageKey).
         // A held scheduled message (RM-25) is sent now as it is; on success its scheduled row, and so the failed
         // mark, is removed. It never goes through the composer, so the user's draft stays.
@@ -1272,7 +1273,8 @@ open class ThreadActivity : ComposeSimpleActivity() {
             // not the best solution, but this will do for now.
             runCatching {
                 while (!found && !repository.allFetched && !repository.isStale(generation)) {
-                    if (repository.fetchOlder(thread, cutoff, generation).isEmpty() || loops >= 1000) break
+                    val page = repository.fetchOlder(thread, cutoff, generation, isRecycleBin)
+                    if (page.isEmpty() || loops >= 1000) break
                     val messageSnapshot = messages.toSortedMessages()
                     cutoff = messageSnapshot.first().date
                     found = messageSnapshot.any { it.key == target }
@@ -1297,6 +1299,7 @@ open class ThreadActivity : ComposeSimpleActivity() {
     }
 
     private fun loadMoreMessages() {
+        if (isRecycleBin) return
         val cutoff = repository.oldestDate() ?: return
         if (repository.allFetched || repository.loadingOlder) return
         repository.loadingOlder = true
@@ -1304,7 +1307,7 @@ open class ThreadActivity : ComposeSimpleActivity() {
         val generation = repository.generation
         ensureBackgroundThread {
             // A failure must not leave loadingOlder set: that stopped paging until the chat was reopened.
-            val loaded = runCatching { repository.fetchOlder(thread, cutoff, generation) }.isSuccess
+            val loaded = runCatching { repository.fetchOlder(thread, cutoff, generation, isRecycleBin) }.isSuccess
             val latestThreadItems = if (loaded) getThreadItems() else null
             runOnUiThread {
                 // M-UI3: another chat is open now; its reset already cleared loadingOlder.

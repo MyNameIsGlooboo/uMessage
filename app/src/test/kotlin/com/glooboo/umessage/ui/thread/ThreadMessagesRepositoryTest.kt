@@ -159,6 +159,46 @@ class ThreadMessagesRepositoryTest {
     }
 
     @Test
+    fun binViewLoadsEveryBinnedMessageWithoutTheNewestPageLimit() {
+        val source = FakeSource().apply { cached = page(1, MESSAGES_LIMIT + 5, firstId = 1) }
+        val repository = ThreadMessagesRepository(source) { now }
+
+        val loaded = repository.loadCached(THREAD, recycleBin = true)
+
+        assertThat(loaded).hasSize(MESSAGES_LIMIT + 5)
+        assertThat(repository.current).hasSize(MESSAGES_LIMIT + 5)
+    }
+
+    @Test
+    fun binViewNeverPagesInTheProvidersLiveMessages() {
+        val source = FakeSource().apply {
+            cached = listOf(message(1, 10), message(2, 20))
+            olderPages.add(listOf(message(3, 30)))
+        }
+        val repository = ThreadMessagesRepository(source) { now }
+        repository.loadCached(THREAD, recycleBin = true)
+
+        repository.fetchOlder(THREAD, cutoff = 10, recycleBin = true)
+
+        assertThat(repository.current.map { it.id }).containsExactly(1L, 2L).inOrder()
+        assertThat(repository.allFetched).isTrue()
+    }
+
+    @Test
+    fun binViewRefreshIgnoresTheProvidersFreshPage() {
+        val source = FakeSource().apply {
+            useRecycleBin = true
+            cached = listOf(message(1, 10))
+        }
+        val repository = ThreadMessagesRepository(source) { now }
+        repository.loadCached(THREAD, recycleBin = true)
+
+        repository.refresh(THREAD, listOf(message(2, 20)), recycleBin = true)
+
+        assertThat(repository.current.map { it.id }).containsExactly(1L)
+    }
+
+    @Test
     fun pagingAddsOlderMessagesAndStopsOnlyWhenTheProviderConfirms() {
         val source = FakeSource().apply { newest = listOf(message(10, 100), message(11, 110)) }
         val repository = ThreadMessagesRepository(source) { now }
