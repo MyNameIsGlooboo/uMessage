@@ -50,4 +50,17 @@ class WeeklyDigestTest {
 
         assertThat(WeeklyDigest.computeTexts(listOf(future), now).held).isEqualTo(0)
     }
+
+    @Test
+    fun theEventCountSetsHeldAndImportantNeverExceedsIt() {
+        val texts = listOf(
+            held("Your verification code is 482913. Do not share it."),
+            held("Your code 482914. Verify at http://evil.example/a"),
+            held("Win a free trip"),
+        )
+
+        val digest = WeeklyDigest.computeTexts(texts, now, held = 1)
+
+        assertThat(digest).isEqualTo(WeeklyDigest(held = 1, important = 1))
+    }
 }
