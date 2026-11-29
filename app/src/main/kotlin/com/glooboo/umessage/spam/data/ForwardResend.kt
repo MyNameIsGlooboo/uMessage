@@ -2,6 +2,10 @@ package com.glooboo.umessage.spam.data
 
 import android.content.Context
 import android.util.Log
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagForwardRetry
+import com.glooboo.umessage.diag.DiagForwardStage
 import com.glooboo.umessage.extensions.getThreadId
 import com.glooboo.umessage.extensions.messagesDB
 import com.glooboo.umessage.helpers.NavPrefs
@@ -76,15 +80,72 @@ object ForwardResend {
      */
     fun retry(context: Context, logId: Long): RetryResult {
         val app = context.applicationContext
-        if (!ForwardingAvailability.isAvailable(app)) return RetryResult.RULE_OFF
+        if (!ForwardingAvailability.isAvailable(app)) return retryResult(0L, RetryResult.RULE_OFF, 0, null)
         val dao = runCatching { SpamDatabase.getInstance(app).forwardLogDao() }.getOrNull()
         val row = dao?.let { d -> runCatching { d.get(logId) }.getOrNull()?.toModel() }
-        if (dao == null || row == null || row.status != ForwardStatus.FAILED) return RetryResult.NOT_FAILED
+        if (dao == null || row == null || row.status != ForwardStatus.FAILED) {
+            return retryResult(0L, RetryResult.NOT_FAILED, 0, null)
+        }
+        return retryLoaded(app, dao, row)
+    }
+
+    private fun retryLoaded(app: Context, dao: ForwardLogDao, row: ForwardLogEntry): RetryResult {
+        val attempts = row.attempts + 1
+        Diag.log(
+            DiagEvent.ForwardEvent(
+                stage = DiagForwardStage.RETRY_STARTED,
+                ruleId = row.ruleId,
+                status = ForwardStatus.PENDING,
+                skip = null,
+                retry = null,
+                attempts = attempts,
+                error = null,
+            ),
+        )
         val body = originalBody(app, row.sourceAddress, row.sourceDate, row.sourceIsMms)
-            ?: return RetryResult.ORIGINAL_MISSING
+            ?: return retryResult(row.ruleId, RetryResult.ORIGINAL_MISSING, attempts, null, row.id)
         val recorder = ForwardLogRecorder(dao, ForwardLimits.clock)
         val blocked = reserveRetry(app, dao, recorder, row, body)
-        return blocked ?: sendRetry(app, recorder, row, body)
+        if (blocked != null) return retryResult(row.ruleId, blocked, attempts, null, row.id)
+        val (outcome, error) = sendRetry(app, recorder, row, body)
+        return retryResult(row.ruleId, outcome, attempts, error, row.id)
+    }
+
+    /** Writes the one RETRY_RESULT line for a retry and returns [result] unchanged. Never throws. */
+    private fun retryResult(
+        ruleId: Long,
+        result: RetryResult,
+        attempts: Int,
+        error: Class<out Throwable>?,
+        forwardLogId: Long = 0L,
+    ): RetryResult {
+        Diag.log(
+            DiagEvent.ForwardEvent(
+                stage = DiagForwardStage.RETRY_RESULT,
+                ruleId = ruleId,
+                status = when (result) {
+                    RetryResult.SENT -> ForwardStatus.SENT
+                    RetryResult.FAILED -> ForwardStatus.FAILED
+                    else -> ForwardStatus.SKIPPED
+                },
+                skip = null,
+                retry = retryOf(result),
+                attempts = attempts,
+                error = error,
+                forwardLogId = forwardLogId,
+            ),
+        )
+        return result
+    }
+
+    private fun retryOf(result: RetryResult): DiagForwardRetry = when (result) {
+        RetryResult.SENT -> DiagForwardRetry.SENT
+        RetryResult.FAILED -> DiagForwardRetry.FAILED
+        RetryResult.ORIGINAL_MISSING -> DiagForwardRetry.ORIGINAL_MISSING
+        RetryResult.NOT_FAILED -> DiagForwardRetry.NOT_FAILED
+        RetryResult.PAUSED -> DiagForwardRetry.PAUSED
+        RetryResult.RULE_OFF -> DiagForwardRetry.RULE_OFF
+        RetryResult.LIMITED -> DiagForwardRetry.LIMITED
     }
 
     /**
@@ -117,7 +178,12 @@ object ForwardResend {
         }
     }
 
-    private fun sendRetry(app: Context, recorder: ForwardLogRecorder, row: ForwardLogEntry, body: String): RetryResult {
+    private fun sendRetry(
+        app: Context,
+        recorder: ForwardLogRecorder,
+        row: ForwardLogEntry,
+        body: String,
+    ): Pair<RetryResult, Class<out Throwable>?> {
         // A retry hides the code the same way the first send did, and fails closed the same way.
         val masker = runCatching { W3aPrefs.get(app).forwardCodeMasker() }.getOrNull()
         val code = masker != null && ForwardPlanner.looksLikeCode(body)
@@ -128,11 +194,11 @@ object ForwardResend {
             .exceptionOrNull()
         if (error == null) {
             recorder.sent(row.id)
-            return RetryResult.SENT
+            return RetryResult.SENT to null
         }
         Log.w(TAG, "Retrying a forward failed", error)
         recorder.failed(row.id, (error as? SmsException)?.errorCode?.toString() ?: error.javaClass.simpleName)
-        return RetryResult.FAILED
+        return RetryResult.FAILED to error.javaClass
     }
 
     /**

@@ -4,6 +4,7 @@ import android.app.Service
 import android.content.Intent
 import com.klinker.android.send_message.Settings
 import org.fossify.commons.helpers.ensureBackgroundThread
+import com.glooboo.umessage.diag.DiagSendSource
 import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.subscriptionManagerCompat
 import com.glooboo.umessage.messaging.notifySendFailedInBackground
@@ -41,7 +42,9 @@ class HeadlessSmsSendService : Service() {
         var failed = false
         try {
             val subId = sendSubscriptionId(addresses.first())
-            sendMessageCompat(text, addresses, subId, emptyList(), onFailure = { failed = true })
+            sendMessageCompat(
+                text, addresses, subId, emptyList(), onFailure = { failed = true }, source = DiagSendSource.HEADLESS,
+            )
         } catch (_: Exception) {
             failed = true
         }

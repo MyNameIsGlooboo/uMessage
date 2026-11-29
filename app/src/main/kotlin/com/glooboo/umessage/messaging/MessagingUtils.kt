@@ -106,6 +106,7 @@ class MessagingUtils(val context: Context) {
         requireDeliveryReport: Boolean,
         messageId: Long? = null,
         forwardLogId: Long? = null,
+        scheduledId: Long = 0L,
     ) {
         // Resending a group SMS: [messageId] is the group row. Each recipient has a row of their own, which keeps its
         // own status, so only the recipients whose copy failed are sent to again, each through their own row.
@@ -137,7 +138,9 @@ class MessagingUtils(val context: Context) {
             savedAny = true
             if (addresses.size > 1) cacheRecipientRow(messageUri, address, text, timestamp, recipientThreadId, subId)
             val sendError =
-                sendThroughRow(messageUri, address, text, subId, requireDeliveryReport, forwardLogId, groupRowUri)
+                sendThroughRow(
+                    messageUri, address, text, subId, requireDeliveryReport, forwardLogId, groupRowUri, scheduledId,
+                )
             firstError = firstError ?: sendError
         }
 
@@ -172,11 +175,12 @@ class MessagingUtils(val context: Context) {
         requireDeliveryReport: Boolean,
         forwardLogId: Long?,
         groupRowUri: Uri?,
+        scheduledId: Long,
     ): Exception? = try {
         context.smsSender.sendMessage(
             subId = subId, destination = address, body = text, serviceCenter = null,
             requireDeliveryReport = requireDeliveryReport, messageUri = messageUri,
-            forwardLogId = forwardLogId, groupRowUri = groupRowUri,
+            forwardLogId = forwardLogId, groupRowUri = groupRowUri, scheduledId = scheduledId,
         )
         null
     } catch (e: Exception) {

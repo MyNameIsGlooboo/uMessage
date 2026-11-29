@@ -35,6 +35,7 @@ import org.fossify.commons.extensions.notificationManager
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isOnMainThread
 import com.glooboo.umessage.R
+import com.glooboo.umessage.diag.DiagNotifyBlock
 import com.glooboo.umessage.activities.ThreadActivity
 import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.shortcutHelper
@@ -76,7 +77,11 @@ class NotificationHelper(private val context: Context) {
         subscriptionId: Int = SubscriptionManager.INVALID_SUBSCRIPTION_ID,
         notify: NotifyContext = NotifyContext(),
     ): NotifyResult {
-        if (notify.mode == NotifyMode.NONE) return NotifyLog.record(null, threadId, NotifyResult.SKIPPED_MODE)
+        if (notify.mode == NotifyMode.NONE) {
+            return NotifyLog.record(
+                null, threadId, NotifyResult.SKIPPED_MODE, mode = notify.mode, rowId = messageId, isMms = isMms,
+            )
+        }
         return runCatching {
             showMessageNotification(
                 messageId = messageId,
@@ -95,7 +100,12 @@ class NotificationHelper(private val context: Context) {
             val channelId = runCatching {
                 messageChannel(threadId, body, subscriptionId, notify.mode, MutePrefs.get(context).isMuted(threadId)).id
             }.getOrNull()
-            plainFallback().post(PlainMessageNotification.Request(threadId, address, sender, body, channelId), error)
+            plainFallback().post(
+                PlainMessageNotification.Request(
+                    threadId, address, sender, body, channelId, rowId = messageId, isMms = isMms,
+                ),
+                error,
+            )
         }
     }
 
@@ -126,6 +136,10 @@ class NotificationHelper(private val context: Context) {
                 if (alertOnlyOnce) NotifyResult.REPOSTED else NotifyResult.POSTED,
                 // S1: the hidden post carries no shortcut, so it rings on the parent channel.
                 delivery = NotifyLog.delivery(context, hiddenChannel),
+                mode = notify.mode,
+                block = DiagNotifyBlock.HIDDEN,
+                rowId = messageId,
+                isMms = isMms,
             )
             return
         }
@@ -348,7 +362,10 @@ class NotificationHelper(private val context: Context) {
         }
 
         BubbleSupport.attach(context, builder, threadId, shownSender ?: address, silent || isNoReplySms)
-        val target = PostTarget(threadId, notificationId, notificationChannelId, silent, alertOnlyOnce)
+        val target = PostTarget(
+            threadId, notificationId, notificationChannelId, silent, alertOnlyOnce, notify.mode, muted,
+            messageId, isMms,
+        )
         val shortcut = runCatching { context.shortcutHelper.getShortcut(threadId) }.getOrNull()
         if (shortcut == null && isOnMainThread()) {
             // Making a shortcut reads contacts, so not on the main thread. Nobody catches for this thread: it guards
@@ -358,6 +375,7 @@ class NotificationHelper(private val context: Context) {
                     .onFailure {
                         val request = PlainMessageNotification.Request(
                             threadId, address, sender, body, notificationChannelId, alertOnlyOnce,
+                            rowId = messageId, isMms = isMms,
                         )
                         plainFallback().post(request, it)
                     }
@@ -374,6 +392,13 @@ class NotificationHelper(private val context: Context) {
         val channelId: String,
         val silent: Boolean,
         val alertOnlyOnce: Boolean,
+        /** The chat's notification mode, for the diag line. */
+        val mode: NotifyMode = NotifyMode.NORMAL,
+        /** A muted chat posts quietly; that is why it may not alert. */
+        val muted: Boolean = false,
+        /** The provider row the notification is about (0 when unknown), for the diag line. */
+        val rowId: Long = 0L,
+        val isMms: Boolean = false,
     )
 
     /**
@@ -398,7 +423,16 @@ class NotificationHelper(private val context: Context) {
         // S1: Android uses the chat's own channel only for a post that carries its shortcut.
         val conversationId = if (shortcut != null) target.threadId.toString() else null
         val delivery = NotifyLog.delivery(context, target.channelId, conversationId)
-        NotifyLog.record(target.channelId, target.threadId, result, delivery = delivery)
+        NotifyLog.record(
+            target.channelId,
+            target.threadId,
+            result,
+            delivery = delivery,
+            mode = target.mode,
+            block = if (target.muted) DiagNotifyBlock.MUTED else null,
+            rowId = target.rowId,
+            isMms = target.isMms,
+        )
         runCatching { ScreenWake.maybeWake(context, target.silent, target.alertOnlyOnce) }
         ensureBackgroundThread { runCatching { context.shortcutHelper.reportReceiveMessageUsage(target.threadId) } }
     }
@@ -824,7 +858,7 @@ fun ensureCodeChannel(context: Context): String {
     return CODE_CHANNEL_ID
 }
 
-private const val SILENT_CHANNEL_ID = "unknown_senders_silent"
+internal const val SILENT_CHANNEL_ID = "unknown_senders_silent"
 private const val BLOCK_REQUEST_SALT = 0x0B10C
 private const val OPEN_LINK_REQUEST_SALT = 0x0090E
 

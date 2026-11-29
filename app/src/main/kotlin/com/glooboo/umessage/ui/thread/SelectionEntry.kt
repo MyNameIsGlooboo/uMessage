@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.glooboo.umessage.R
+import com.glooboo.umessage.ui.diag.attachEntryOffered
 import com.glooboo.umessage.ui.icons.Symbols
 
 /** One row of the selection bar's menu. */
@@ -28,11 +29,12 @@ internal fun selectionEntryIcon(action: SelectionAction): ImageVector = when (ac
     SelectionAction.Remind -> Symbols.Notifications
     SelectionAction.SaveText -> Symbols.Keep
     SelectionAction.Note -> Symbols.Edit
+    SelectionAction.AddToReport -> Symbols.BugReport
 }
 
 /**
- * The selection menu's rows: Share, Details, the save rows, Note, Restore (recycle bin), Read aloud and Remind me.
- * [noteLabel] is the note row's label (see [noteMenuLabel]), null when the row is not offered.
+ * The selection menu's rows: Share, Details, the save rows, Note, Restore (recycle bin), Read aloud, Remind me and
+ * Attach to report. [noteLabel] is the note row's label (see [noteMenuLabel]), null when the row is not offered.
  */
 fun selectionEntries(
     hasText: Boolean,
@@ -45,6 +47,7 @@ fun selectionEntries(
 ): List<SelectionEntry> {
     fun pick(vararg entries: Triple<Boolean, Int, SelectionAction>) =
         entries.filter { it.first }.map { SelectionEntry(it.second, it.third) }
+    val attachOffered = attachEntryOffered(single, hasText, isRecycleBin)
     return pick(
         Triple(hasText, R.string.thread_action_share, SelectionAction.Share),
         Triple(single, R.string.thread_action_details, SelectionAction.Details),
@@ -54,6 +57,7 @@ fun selectionEntries(
         Triple(isRecycleBin, R.string.thread_action_restore, SelectionAction.Restore),
         Triple(readAloudOk, readAloudLabel, SelectionAction.ReadAloud),
         Triple(single && !isRecycleBin, R.string.reminder_action, SelectionAction.Remind),
+        Triple(attachOffered, R.string.diag_attach_action, SelectionAction.AddToReport),
     )
 }
 

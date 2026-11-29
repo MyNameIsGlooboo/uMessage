@@ -5,6 +5,9 @@ import android.content.ContentValues
 import android.content.Context
 import android.provider.Telephony.Mms
 import android.provider.Telephony.Sms
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMessageKind
 import com.glooboo.umessage.extensions.messagesDB
 import java.util.concurrent.TimeUnit
 
@@ -40,6 +43,7 @@ fun Context.failStaleOutboxMessages(
             }
         }
     } catch (_: Exception) {
+        if (mmsMarked > 0) logStale(DiagMessageKind.MMS, mmsMarked)
         return mmsMarked
     }
 
@@ -63,7 +67,14 @@ fun Context.failStaleOutboxMessages(
         } catch (_: Exception) {
         }
     }
+    if (mmsMarked > 0) logStale(DiagMessageKind.MMS, mmsMarked)
+    if (marked > mmsMarked) logStale(DiagMessageKind.SMS, marked - mmsMarked)
     return marked
+}
+
+/** Only a change is logged, so a quiet start-up writes nothing. */
+private fun logStale(kind: DiagMessageKind, count: Int) {
+    Diag.log(DiagEvent.StaleOutboxEvent(kind = kind, count = count))
 }
 
 /** The MMS rows still in the outbox since before [cutoffMillis] (a process killed mid-send): marked failed. */

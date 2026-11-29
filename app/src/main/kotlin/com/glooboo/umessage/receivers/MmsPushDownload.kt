@@ -10,10 +10,17 @@ import android.os.Build
 import android.os.Bundle
 import android.preference.PreferenceManager
 import android.provider.Telephony
+import android.telephony.SubscriptionManager
 import android.util.Log
 import com.android.mms.MmsConfig
 import com.android.mms.transaction.NotificationTransaction
 import com.android.mms.transaction.PushReceiver
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMmsParse
+import com.glooboo.umessage.diag.DiagMmsSkip
+import com.glooboo.umessage.diag.DiagMmsStage
+import com.glooboo.umessage.diag.SenderTag
 import com.glooboo.umessage.helpers.showMmsDownloadFailedNotification
 import com.glooboo.umessage.messaging.MmsDownloadRules
 import com.glooboo.umessage.messaging.MmsDownloadTracker
@@ -109,8 +116,28 @@ internal class MmsPushDownload(
         val indication = readPush(context, intent) ?: return false
         val subscriptionId = intent.receivingSubscriptionId()
         return when (val saved = save(context, indication, subscriptionId, chatless = spam?.downloads == true)) {
-            Saved.Duplicate -> true
-            Saved.Failed -> false
+            Saved.Duplicate -> {
+                Diag.log(
+                    mmsDiagEvent(
+                        DiagMmsStage.DUPLICATE,
+                        subscriptionId = subscriptionId,
+                        sender = mmsSenderTag(indication.from?.string) ?: mmsSenderTag(spam?.sender),
+                        duplicate = true,
+                    )
+                )
+                true
+            }
+            Saved.Failed -> {
+                Diag.log(
+                    mmsDiagEvent(
+                        DiagMmsStage.PUSH,
+                        subscriptionId = subscriptionId,
+                        sender = mmsSenderTag(indication.from?.string) ?: mmsSenderTag(spam?.sender),
+                        failOpen = true,
+                    )
+                )
+                false
+            }
             is Saved.Row -> {
                 when (val atSave = spam?.takeIf { !it.downloads }?.let { recheckAtSave(context, it) }) {
                     null -> download(context, saved.uri, indication, subscriptionId, spam)
@@ -141,8 +168,28 @@ internal class MmsPushDownload(
         // One row: BLOCK in Spam; ERROR without a rule when it failed open to Messages (as placeUnchecked); none when
         // the notice is gone (J3-2: its MMS was placed and logged by its result).
         when (inSpam) {
-            true -> runCatching { log(context, spam, IncomingMms.BLOCK) }
-            false -> runCatching { log(context, spam.copy(ruleId = null), IncomingMms.ERROR) }
+            true -> {
+                Diag.log(
+                    mmsDiagEvent(
+                        DiagMmsStage.BLOCKED,
+                        subscriptionId = spam.subscriptionId,
+                        sender = mmsSenderTag(spam.sender),
+                        count = 1,
+                    )
+                )
+                runCatching { log(context, spam, IncomingMms.BLOCK) }
+            }
+            false -> {
+                Diag.log(
+                    mmsDiagEvent(
+                        DiagMmsStage.FAIL_OPEN,
+                        subscriptionId = spam.subscriptionId,
+                        sender = mmsSenderTag(spam.sender),
+                        failOpen = true,
+                    )
+                )
+                runCatching { log(context, spam.copy(ruleId = null), IncomingMms.ERROR) }
+            }
             null -> Log.i(MmsReceiver.TAG, "Spam MMS notice gone before it was kept")
         }
         Log.i(MmsReceiver.TAG, "Spam MMS notice kept; not downloaded now")
@@ -179,6 +226,7 @@ internal class MmsPushDownload(
     private fun readPush(context: Context, intent: Intent): NotificationInd? = try {
         parse(context, intent)
     } catch (t: Throwable) {
+        Diag.log(mmsDiagEvent(DiagMmsStage.PUSH, parse = DiagMmsParse.PARSE_FAILED, error = t::class.java))
         Log.w(MmsReceiver.TAG, "MMS push could not be read; the library handles it", t)
         null
     }
@@ -210,24 +258,55 @@ internal class MmsPushDownload(
         spam: SpamNotice?,
     ): Boolean {
         val rowId = runCatching { ContentUris.parseId(saved) }.getOrNull()
+        val sender = mmsSenderTag(indication.from?.string) ?: mmsSenderTag(spam?.sender)
+        var skip: DiagMmsSkip? = null
         return try {
             val (location, transactionId) = lookup(context, saved)
+            skip = DiagMmsSkip.NO_LOCATION
             check(location.isNotEmpty()) { "no content location" }
             if (!firstDownloadOf(location)) {
+                Diag.log(
+                    mmsDiagEvent(
+                        DiagMmsStage.DOWNLOAD_SKIPPED,
+                        subscriptionId = subscriptionId,
+                        sender = sender,
+                        skip = DiagMmsSkip.ALREADY_STARTED,
+                        rowId = rowId ?: 0L,
+                    )
+                )
                 Log.i(MmsReceiver.TAG, "MMS download already started; not started again")
                 return true
             }
             // The row shows "Downloading", so a tap on "Tap to download" cannot start a second download.
             rowId?.let { tracker.begin(it, System.currentTimeMillis()) }
+            Diag.log(
+                mmsDiagEvent(
+                    DiagMmsStage.DOWNLOAD_REQUESTED,
+                    subscriptionId = subscriptionId,
+                    sender = sender,
+                    rowId = rowId ?: 0L,
+                )
+            )
             try {
                 start(context, location, transactionId, saved, subscriptionId)
             } catch (t: Throwable) {
+                skip = DiagMmsSkip.DOWNLOAD_START_FAILED
                 started.remove(location)
                 rowId?.let(tracker::fail)
                 throw t
             }
             true
         } catch (t: Throwable) {
+            Diag.log(
+                mmsDiagEvent(
+                    DiagMmsStage.DOWNLOAD_SKIPPED,
+                    subscriptionId = subscriptionId,
+                    sender = sender,
+                    skip = skip ?: DiagMmsSkip.NO_LOCATION,
+                    rowId = rowId ?: 0L,
+                    error = t::class.java,
+                )
+            )
             // The notification-ind is saved, so the message shows as "Tap to download" and can be retried there.
             Log.w(MmsReceiver.TAG, "MMS download did not start", t)
             val from = MmsPushGate.cleanAddress(indication.from?.string.orEmpty())
@@ -241,13 +320,34 @@ internal class MmsPushDownload(
         if (action != Telephony.Sms.Intents.WAP_PUSH_DELIVER_ACTION &&
             action != Telephony.Sms.Intents.WAP_PUSH_RECEIVED_ACTION
         ) {
+            Diag.log(mmsDiagEvent(DiagMmsStage.PUSH, parse = DiagMmsParse.NOT_PUSH))
             return null
         }
-        if (intent.type != MMS_MIME_TYPE) return null
-        val data = intent.getByteArrayExtra(EXTRA_DATA) ?: return null
+        if (intent.type != MMS_MIME_TYPE) {
+            Diag.log(mmsDiagEvent(DiagMmsStage.PUSH, parse = DiagMmsParse.NOT_PUSH))
+            return null
+        }
+        val data = intent.getByteArrayExtra(EXTRA_DATA)
+        if (data == null) {
+            Diag.log(mmsDiagEvent(DiagMmsStage.PUSH, parse = DiagMmsParse.NO_DATA))
+            return null
+        }
         // Loads carrier settings the library reads later (HTTP parameters); the defaults still work without them.
         runCatching { MmsConfig.init(context) }
-        return PduParser(data).parse() as? NotificationInd
+        val pdu = PduParser(data).parse()
+        val notification = pdu as? NotificationInd
+        Diag.log(
+            mmsDiagEvent(
+                DiagMmsStage.PUSH,
+                sender = mmsSenderTag(notification?.from?.string),
+                parse = when {
+                    notification != null -> DiagMmsParse.PARSED
+                    pdu == null -> DiagMmsParse.PARSE_FAILED
+                    else -> DiagMmsParse.WRONG_TYPE
+                },
+            )
+        )
+        return notification
     }
 
     /** Carriers that want the transaction id on the content location (carrier config or MmsConfig) get it appended. */
@@ -310,6 +410,14 @@ internal class MmsPushDownload(
             log: (SpamNotice, String) -> Unit = { notice, decision -> logNotice(context, notice, decision) },
             unknownNotice: UnknownNotice = AppUnknownNotice(context),
         ) {
+            Diag.log(
+                mmsDiagEvent(
+                    DiagMmsStage.FAILED_NOTICE,
+                    subscriptionId = spam?.subscriptionId ?: SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                    sender = mmsSenderTag(from),
+                    count = if (spam != null) 1 else 0,
+                )
+            )
             if (spam != null && from.isNotEmpty()) {
                 reportSpamStartFailed(SpamStartFailed(store, saved, from, spam, notify, recheck, log, unknownNotice))
                 return
@@ -436,7 +544,57 @@ private fun failOpenAtSave(placer: IncomingMms, saved: Uri, spam: SpamNotice, to
     val shown = if (spam.sender.isBlank()) null else runCatching { placer.revealNotice(saved, spam.sender, null) }
     if (shown != null && shown.isSuccess && shown.getOrNull() == null) return null
     if (shown?.isSuccess != true) runCatching(toldAsFailedStart)
+    Diag.log(
+        mmsDiagEvent(
+            DiagMmsStage.FAIL_OPEN,
+            subscriptionId = spam.subscriptionId,
+            sender = mmsSenderTag(spam.sender),
+            failOpen = true,
+        )
+    )
     return false
+}
+
+/** One MMS diagnostic line. Every argument is a number, a flag or an enum: no address, URL or transaction id. */
+internal fun mmsDiagEvent(
+    stage: DiagMmsStage,
+    subscriptionId: Int = SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+    sender: SenderTag? = null,
+    skip: DiagMmsSkip? = null,
+    resultCode: Int = 0,
+    rowId: Long = 0L,
+    duplicate: Boolean = false,
+    failOpen: Boolean = false,
+    durationMs: Long = 0L,
+    sentVsArrivalMs: Long = 0L,
+    parse: DiagMmsParse? = null,
+    count: Int = 0,
+    error: Class<out Throwable>? = null,
+): DiagEvent.MmsReceivedEvent = DiagEvent.MmsReceivedEvent(
+    stage = stage,
+    subscriptionId = subscriptionId,
+    sender = sender,
+    skip = skip,
+    resultCode = resultCode,
+    rowId = rowId,
+    duplicate = duplicate,
+    failOpen = failOpen,
+    durationMs = durationMs,
+    sentVsArrivalMs = sentVsArrivalMs,
+    parse = parse,
+    count = count,
+    error = error,
+)
+
+/**
+ * The sender's pseudonym, computed off the main thread; null when logging is off, absent or the log has no directory.
+ */
+internal fun mmsSenderTag(address: String?): SenderTag? {
+    if (!Diag.isEnabledWithoutIo()) return null
+    return runCatching {
+        val clean = MmsPushGate.cleanAddress(address.orEmpty())
+        clean.takeIf { it.isNotBlank() }?.let { Diag.tag(it) }
+    }.getOrNull()
 }
 
 /** A failed start of the Spam notice [saved] of [from], with what [reportSpamStartFailed] needs. */

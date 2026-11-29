@@ -23,7 +23,7 @@ class WatchedBroadcast private constructor(private val result: BroadcastReceiver
 
     companion object {
         /** Attaches a new PendingResult to [receiver] and returns the handle to watch it. */
-        fun attachTo(receiver: BroadcastReceiver): WatchedBroadcast {
+        fun attachTo(receiver: BroadcastReceiver, resultCode: Int = 0): WatchedBroadcast {
             val create = ShadowBroadcastPendingResult::class.java.getDeclaredMethod(
                 "create",
                 Int::class.javaPrimitiveType,
@@ -31,7 +31,9 @@ class WatchedBroadcast private constructor(private val result: BroadcastReceiver
                 Bundle::class.java,
                 Boolean::class.javaPrimitiveType,
             ).apply { isAccessible = true }
-            val result = create.invoke(null, 0, null, null, false) as BroadcastReceiver.PendingResult
+            val result = create.invoke(
+                null, resultCode, null, null, false,
+            ) as BroadcastReceiver.PendingResult
             BroadcastReceiver::class.java
                 .getDeclaredMethod("setPendingResult", BroadcastReceiver.PendingResult::class.java)
                 .apply { isAccessible = true }

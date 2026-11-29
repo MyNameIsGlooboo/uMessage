@@ -305,7 +305,14 @@ internal fun Context.announceStored(
         notificationHelper.postMessageNotification(
             messageId, false, address, body, threadId, null, senderNameFor(address), subscriptionId, notify,
         )
-    }.getOrElse { NotifyLog.record(null, threadId, NotifyResult.FAILED, it) }
+    }.getOrElse {
+        NotifyLog.record(
+            null, threadId, NotifyResult.FAILED, it,
+            delivery = NotifyLog.delivery(context, null),
+            rowId = messageId,
+            isMms = false,
+        )
+    }
     NotifyDue.settle(context, messageId, result)
     if (result == NotifyResult.FAILED) runCatching { PendingSmsRetry.schedule(context) }
     return true

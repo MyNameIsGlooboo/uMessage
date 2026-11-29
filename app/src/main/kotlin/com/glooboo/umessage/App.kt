@@ -27,7 +27,10 @@ import kotlinx.coroutines.runBlocking
 import org.fossify.commons.helpers.ensureBackgroundThread
 import com.glooboo.umessage.activities.CopyCodeActivity
 import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagChangeWatcher
 import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagReceiptAudit
+import com.glooboo.umessage.diag.SlowOp
 import com.glooboo.umessage.activities.MainActivity
 import com.glooboo.umessage.activities.SplashActivity
 import com.glooboo.umessage.export.ExportTempFolder
@@ -96,6 +99,9 @@ class App : FossifyApp() {
     internal fun startupSteps(startedAt: Long): List<Pair<String, () -> Unit>> = listOf(
         step("replay queued texts") { PendingSmsQueue.replay(this) },
         step("diagnostics") { Diag.startupWork(this) },
+        // The setting listeners and the receipt audit both read disk and the store: background start-up only.
+        step("diagnostic changes") { DiagChangeWatcher.install(this) },
+        step("receipt audit") { DiagReceiptAudit.run(this) },
         step("cache clean-up") { CacheCleanup.run(this) },
         step("export files") { runCatching { ExportTempFolder.wipe(this, before = startedAt) } },
         step("scheduled attachments") { tidyScheduledAttachments() },
@@ -220,7 +226,7 @@ class App : FossifyApp() {
         internal fun runStartupSteps(steps: List<Pair<String, () -> Unit>>) {
             steps.forEachIndexed { index, (name, run) ->
                 try {
-                    run()
+                    Diag.timed(SlowOp.STARTUP_STEP) { run() }
                 } catch (e: Exception) {
                     failedSteps += name
                     Diag.log(DiagEvent.StepFailedEvent(index, null), e)
@@ -261,6 +267,8 @@ internal object AppLockGuard : Application.ActivityLifecycleCallbacks {
         // B06: the hidden chats stay unlocked only for the lock timeout after the app was left.
         if (started == 0) {
             HiddenChatsSession.appReturned(System.currentTimeMillis(), activity.baseConfig.unlockTimeoutDurationMs)
+            // Diagnostics: a changed permission or system flag is read and written off the main thread.
+            DiagChangeWatcher.appResumed(activity)
         }
         started++
     }

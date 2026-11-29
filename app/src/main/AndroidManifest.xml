@@ -262,6 +262,12 @@
             android:theme="@style/Theme.UMessage.Screen" />
 
         <activity
+            android:name=".ui.diag.DiagnosticsActivity"
+            android:exported="false"
+            android:parentActivityName=".activities.SettingsActivity"
+            android:theme="@style/Theme.UMessage.Screen" />
+
+        <activity
             android:name=".ui.onboarding.OnboardingActivity"
             android:exported="false"
             android:theme="@style/Theme.UMessage.Screen" />

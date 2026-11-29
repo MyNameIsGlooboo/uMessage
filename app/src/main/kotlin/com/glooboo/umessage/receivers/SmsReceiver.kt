@@ -7,6 +7,11 @@ import android.provider.Telephony
 import android.telephony.SmsMessage
 import android.util.Log
 import org.fossify.commons.helpers.ensureBackgroundThread
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagSaveOutcome
+import com.glooboo.umessage.diag.DiagSnapshot
+import com.glooboo.umessage.diag.SlowOp
 import com.glooboo.umessage.helpers.DailyChecks
 import com.glooboo.umessage.messaging.IncomingDateSent
 import com.glooboo.umessage.spam.FirstRun
@@ -16,6 +21,7 @@ import com.glooboo.umessage.spam.data.IncomingSmsProcessor
 import com.glooboo.umessage.spam.data.PendingSmsEntity
 import com.glooboo.umessage.spam.data.PendingSmsQueue
 import com.glooboo.umessage.spam.engine.SpamEngine
+import java.util.concurrent.TimeUnit
 
 class SmsReceiver : BroadcastReceiver() {
 
@@ -44,19 +50,25 @@ class SmsReceiver : BroadcastReceiver() {
 
     /** Blocking: stores the SMS in [intent] (blocked or inbox), or leaves it queued with a retry booked. */
     internal fun handle(appContext: Context, intent: Intent, housekeeping: Boolean = true) {
+        val startedAt = System.nanoTime()
+        val subscriptionId = intent.receivingSubscriptionId()
         val parts = try {
             Telephony.Sms.Intents.getMessagesFromIntent(intent)
         } catch (t: Throwable) {
-            logIssue(appContext, UNKNOWN_SENDER, "UNREADABLE_PDU_" + t.javaClass.simpleName, intent.receivingSubscriptionId())
+            logIssue(appContext, UNKNOWN_SENDER, "UNREADABLE_PDU_" + t.javaClass.simpleName, subscriptionId)
             Log.e(TAG, "Incoming SMS could not be parsed", t)
+            logUnstored(appContext, subscriptionId, startedAt)
             return
         }?.filterNotNull()
         if (parts.isNullOrEmpty()) {
-            logIssue(appContext, UNKNOWN_SENDER, "NO_PDU", intent.receivingSubscriptionId())
+            logIssue(appContext, UNKNOWN_SENDER, "NO_PDU", subscriptionId)
+            logUnstored(appContext, subscriptionId, startedAt)
             return
         }
 
-        val message = toPendingMessage(parts, intent.receivingSubscriptionId(), System.currentTimeMillis())
+        val arrival = System.currentTimeMillis()
+        val message = toPendingMessage(parts, subscriptionId, arrival)
+        val smsc = runCatching { parts.last().timestampMillis }.getOrDefault(0L)
         if (message.address == UNKNOWN_SENDER) {
             // Some carrier and service messages carry no sender. Keep them (under a placeholder sender) instead of
             // dropping them: they go through the filter and land in the inbox or in Blocked like any other SMS.
@@ -67,12 +79,28 @@ class SmsReceiver : BroadcastReceiver() {
         val pendingId = PendingSmsQueue.add(appContext, message)
         // The carrier's own send time goes into date_sent (I16).
         val dateSent = runCatching { parts.last().timestampMillis }.getOrDefault(0L)
+        var save = DiagSaveOutcome.SAVED
+        var savedRowId = 0L
+        var retried = false
+        var lost = false
+        var firstError: Class<out Throwable>? = null
         try {
-            IncomingDateSent.during(dateSent) { IncomingSmsProcessor.process(appContext, message) }
+            savedRowId = IncomingDateSent.during(dateSent) {
+                Diag.timed(SlowOp.RECEIVE_SMS) { IncomingSmsProcessor.process(appContext, message) }
+            }
             PendingSmsQueue.done(appContext, pendingId)
         } catch (t: Throwable) {
-            onSaveFailed(appContext, message, pendingId, t)
+            val failed = onSaveFailed(appContext, message, pendingId, t)
+            save = failed.save
+            savedRowId = failed.savedRowId
+            firstError = failed.error ?: t.javaClass
+            retried = save == DiagSaveOutcome.QUEUED
+            lost = save == DiagSaveOutcome.LOST
         }
+        logReceipt(
+            appContext, parts.size, message.subscriptionId, message.address, message.date, smsc, pendingId, save,
+            savedRowId, startedAt, retried, lost, firstError,
+        )
         if (housekeeping) housekeeping(appContext)
     }
 
@@ -90,7 +118,12 @@ class SmsReceiver : BroadcastReceiver() {
      * The SMS could not be stored anywhere (provider and Blocked both failed). It must not stay invisible until the
      * next SMS: keep it queued and book a retry.
      */
-    private fun onSaveFailed(context: Context, message: PendingSmsEntity, pendingId: Long, error: Throwable) {
+    private fun onSaveFailed(
+        context: Context,
+        message: PendingSmsEntity,
+        pendingId: Long,
+        error: Throwable,
+    ): SaveResult {
         Log.e(TAG, "Incoming SMS could not be saved; retrying later", error)
         logIssue(context, message.address, "SAVE_FAILED_" + error.javaClass.simpleName, message.subscriptionId)
         var queuedId = pendingId
@@ -100,15 +133,72 @@ class SmsReceiver : BroadcastReceiver() {
         }
         if (queuedId == 0L) {
             // Neither the inbox nor the queue took it: one last direct attempt before giving up.
-            val saved = runCatching { IncomingSmsProcessor.process(context, message) }.isSuccess
-            if (!saved) {
+            val saved = runCatching { IncomingSmsProcessor.process(context, message) }
+            if (saved.isFailure) {
                 Log.e(TAG, "Incoming SMS lost: neither the inbox nor the pending queue could store it")
                 logIssue(context, message.address, "LOST", message.subscriptionId)
+                return SaveResult(DiagSaveOutcome.LOST, 0L, saved.exceptionOrNull()?.javaClass ?: error.javaClass)
             }
-            return
+            return SaveResult(DiagSaveOutcome.SAVED, saved.getOrDefault(0L), null)
         }
         PendingSmsQueue.release(queuedId)
         PendingSmsRetry.schedule(context)
+        return SaveResult(DiagSaveOutcome.QUEUED, 0L, error.javaClass)
+    }
+
+    /** What [onSaveFailed] did, for the diagnostic receipt line only. */
+    private class SaveResult(
+        val save: DiagSaveOutcome,
+        val savedRowId: Long,
+        val error: Class<out Throwable>?,
+    )
+
+    /** A text that never reached the save step (unreadable PDU, no part). Never throws. */
+    private fun logUnstored(context: Context, subscriptionId: Int, startedAt: Long) {
+        logReceipt(
+            context, 0, subscriptionId, null, System.currentTimeMillis(), 0L, 0L, DiagSaveOutcome.FAILED, 0L,
+            startedAt, retried = false, lost = true, error = null,
+        )
+    }
+
+    /** One receipt line: no sender, no text. The tag is a local pseudonym, computed off the main thread. */
+    @Suppress("LongParameterList")
+    private fun logReceipt(
+        context: Context,
+        parts: Int,
+        subscriptionId: Int,
+        address: String?,
+        arrival: Long,
+        smsc: Long,
+        queuedId: Long,
+        save: DiagSaveOutcome,
+        savedRowId: Long,
+        startedAt: Long,
+        retried: Boolean,
+        lost: Boolean,
+        error: Class<out Throwable>?,
+    ) {
+        runCatching {
+            if (!Diag.isEnabled()) return@runCatching
+            Diag.log(
+                DiagEvent.SmsReceivedEvent(
+                    parts = parts,
+                    subscriptionId = subscriptionId,
+                    sender = address?.let { Diag.tag(it) },
+                    smscTimeUsable = smsc in 1..arrival,
+                    arrivalMinusSmscMs = arrival - smsc,
+                    queuedId = queuedId,
+                    save = save,
+                    savedRowId = savedRowId,
+                    durationMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt),
+                    retried = retried,
+                    lost = lost,
+                    error = error,
+                    powerSave = DiagSnapshot.powerSave(context),
+                    deviceIdle = DiagSnapshot.deviceIdle(context),
+                )
+            )
+        }
     }
 
     internal companion object {

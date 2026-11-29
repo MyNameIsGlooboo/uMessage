@@ -8,6 +8,9 @@ import android.content.Intent
 import android.os.SystemClock
 import android.util.Log
 import org.fossify.commons.helpers.ensureBackgroundThread
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagPendingStage
 import com.glooboo.umessage.spam.data.PendingSmsQueue
 
 /**
@@ -50,6 +53,7 @@ internal object PendingSmsRetry {
 
     /** Replays the queue and books the next attempt while rows are still waiting. Blocking, off the main thread. */
     fun run(context: Context, attempt: Int) {
+        logRetry(DiagPendingStage.RETRY_FIRED)
         // The alarm that started this run has fired: drop its booking, so [scheduleUnlessBooked] books a new one.
         runCatching { existing(context)?.cancel() }
         val waiting = PendingSmsQueue.replay(context)
@@ -78,6 +82,7 @@ internal object PendingSmsRetry {
                 SystemClock.elapsedRealtime() + delayFor(attempt),
                 pendingIntent
             )
+            logRetry(DiagPendingStage.RETRY_BOOKED)
         } catch (t: Throwable) {
             Log.e(TAG, "Could not schedule a retry for a pending SMS", t)
         }
@@ -101,4 +106,22 @@ internal object PendingSmsRetry {
     )
 
     private fun retryIntent(context: Context) = Intent(context, PendingSmsRetryReceiver::class.java)
+
+    /** One line for the queued-SMS retry alarm: an enum and numbers only, never a sender or a text. */
+    private fun logRetry(stage: DiagPendingStage) {
+        runCatching {
+            if (!Diag.isEnabledWithoutIo()) return@runCatching
+            Diag.log(
+                DiagEvent.SmsPendingEvent(
+                    stage = stage,
+                    queuedId = 0L,
+                    ageMs = 0L,
+                    subscriptionId = -1,
+                    sender = null,
+                    savedRowId = 0L,
+                    save = null,
+                ),
+            )
+        }
+    }
 }

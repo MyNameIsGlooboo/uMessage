@@ -1,5 +1,6 @@
 package com.glooboo.umessage.spam.data
 
+import com.google.common.truth.Truth.assertThat
 import android.app.Application
 import android.content.ContentProvider
 import android.content.ContentUris
@@ -10,6 +11,7 @@ import android.net.Uri
 import android.provider.Telephony
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.glooboo.umessage.diag.Diag
 import com.glooboo.umessage.helpers.NotifyContext
 import com.glooboo.umessage.spam.BlockedMessage
 import com.glooboo.umessage.spam.DecisionReason
@@ -25,7 +27,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 
@@ -36,6 +40,9 @@ import org.robolectric.Robolectric
  */
 @RunWith(AndroidJUnit4::class)
 class PendingSmsReplayTest {
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     private val app: Application = ApplicationProvider.getApplicationContext()
     // Wall-clock time: storeBlocked purges blocked messages older than the retention period by the real clock.
@@ -80,6 +87,7 @@ class PendingSmsReplayTest {
     private var repositoryBroken = false
 
     @Before fun setUp() {
+        Diag.installForTest(folder.newFolder())
         resetDatabaseSingleton()
         clearLeases()
         FakeSmsProvider.inserted.clear()
@@ -118,7 +126,7 @@ class PendingSmsReplayTest {
     private val dao get() = SpamDatabase.getInstance(app).spamDao()
 
     private fun pending(body: String = "Dinner at 8?", createdAt: Long = now - 60_000L) = PendingSmsEntity(
-        address = "+447121234567", subject = "", body = body, date = createdAt - 1_000L,
+        address = "+15550001234", subject = "", body = body, date = createdAt - 1_000L,
         subscriptionId = 1, status = Telephony.Sms.STATUS_NONE, createdAt = createdAt,
     )
 
@@ -173,6 +181,31 @@ class PendingSmsReplayTest {
         assertTrue(offMainThread { dao.getPending() }.isEmpty())
     }
 
+    @Test fun aReplayedRowLogsItsSavedIdForTheReceiptAudit() {
+        addPending(pending())
+        replay()
+
+        val outcome = lines("SMS_PENDING").single { field(it, "save") == "SAVED" }
+        assertThat(field(outcome, "savedRowId")).isEqualTo("1")
+        assertThat(Diag.savedRowIds()).containsExactly(1L)
+    }
+
+    @Test fun aReplayThatFailsLogsSaveFailedAndTheErrorClass() {
+        FakeSmsProvider.failInserts = true
+        addPending(pending())
+
+        replay()
+
+        val outcome = lines("SMS_PENDING").single { field(it, "save") == "FAILED" }
+        assertThat(field(outcome, "error")).contains("SmsInsertException")
+    }
+
+    private fun lines(event: String): List<String> =
+        Diag.report().lines().filter { it.split(' ').getOrNull(1) == event }
+
+    private fun field(line: String, key: String): String? =
+        line.split(' ').firstOrNull { it.startsWith("$key=") }?.substringAfter('=')
+
     @Test fun freshRowIsLeftForTheReceiverThatOwnsIt() {
         addPending(pending(createdAt = now - 1_000L))
         replay()
@@ -203,7 +236,7 @@ class PendingSmsReplayTest {
 
     @Test fun storeBlockedReportsFailureSoTheCallerDelivers() {
         repositoryBroken = true
-        val incoming = IncomingMessage("+447121234567", "hi", 1)
+        val incoming = IncomingMessage("+15550001234", "hi", 1)
         assertFalse(SpamEngine.storeBlocked(app, incoming, FilterDecision.Block(DecisionReason.UNKNOWN_SENDER)))
     }
 

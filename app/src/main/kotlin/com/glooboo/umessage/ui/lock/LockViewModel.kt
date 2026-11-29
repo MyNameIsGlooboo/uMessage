@@ -13,7 +13,12 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import android.app.KeyguardManager
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagLockMethod
 import org.fossify.commons.extensions.baseConfig
+import org.fossify.commons.helpers.PROTECTION_FINGERPRINT
+import org.fossify.commons.helpers.PROTECTION_PATTERN
 import org.fossify.commons.helpers.PROTECTION_PIN
 
 /** What the line under the title says. */
@@ -72,6 +77,11 @@ class LockViewModel(app: Application) : AndroidViewModel(app) {
     private var countdown: Job? = null
 
     init {
+        Diag.log(
+            DiagEvent.LockEvent(
+                shown = true, method = methodNow(), success = false, wrong = false, lockoutSeconds = 0,
+            )
+        )
         startCountdownIfNeeded()
     }
 
@@ -109,6 +119,11 @@ class LockViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun biometricSucceeded() {
+        Diag.log(
+            DiagEvent.LockEvent(
+                shown = false, method = methodNow(), success = true, wrong = false, lockoutSeconds = 0,
+            )
+        )
         unlocked = true
     }
 
@@ -139,12 +154,25 @@ class LockViewModel(app: Application) : AndroidViewModel(app) {
      * biometric-only locks. Only called with the system's confirmation result.
      */
     fun screenLockConfirmed() {
+        Diag.log(
+            DiagEvent.LockEvent(
+                shown = false, method = DiagLockMethod.DEVICE_CREDENTIAL, success = true, wrong = false,
+                lockoutSeconds = 0,
+            )
+        )
         unlocked = true
     }
 
     /** Older biometric-only lock on a phone with neither biometrics nor a screen lock: nothing is left to check. */
     fun fallbackSucceeded() {
-        if (fallback == LockFallback.Open) unlocked = true
+        if (fallback == LockFallback.Open) {
+            Diag.log(
+                DiagEvent.LockEvent(
+                    shown = false, method = methodNow(), success = true, wrong = false, lockoutSeconds = 0,
+                )
+            )
+            unlocked = true
+        }
     }
 
     private fun verify(submit: () -> AppLockSession.Outcome?) {
@@ -155,12 +183,33 @@ class LockViewModel(app: Application) : AndroidViewModel(app) {
             checking = false
             triesLeft = session.triesBeforeWait()
             when (outcome) {
-                AppLockSession.Outcome.Unlocked -> unlocked = true
+                AppLockSession.Outcome.Unlocked -> {
+                    Diag.log(
+                        DiagEvent.LockEvent(
+                            shown = false, method = methodNow(), success = true, wrong = false, lockoutSeconds = 0,
+                        )
+                    )
+                    unlocked = true
+                }
                 is AppLockSession.Outcome.Wrong -> {
+                    Diag.log(
+                        DiagEvent.LockEvent(
+                            shown = false, method = methodNow(), success = false, wrong = true,
+                            lockoutSeconds = outcome.lockoutSeconds,
+                        )
+                    )
                     if (outcome.lockoutSeconds == 0) showWrong() else startCountdownIfNeeded()
                     wrongCount++
                 }
-                is AppLockSession.Outcome.LockedOut -> startCountdownIfNeeded()
+                is AppLockSession.Outcome.LockedOut -> {
+                    Diag.log(
+                        DiagEvent.LockEvent(
+                            shown = false, method = methodNow(), success = false, wrong = true,
+                            lockoutSeconds = session.lockoutSeconds(),
+                        )
+                    )
+                    startCountdownIfNeeded()
+                }
                 null -> Unit
             }
         }
@@ -169,6 +218,13 @@ class LockViewModel(app: Application) : AndroidViewModel(app) {
     private fun showWrong() {
         messageReset?.cancel()
         message = LockMessage.Wrong
+    }
+
+    /** The way the current entry is made, for the log: never the PIN, the pattern, its length or its hash. */
+    private fun methodNow(): DiagLockMethod = when (inputType) {
+        PROTECTION_PATTERN -> DiagLockMethod.PATTERN
+        PROTECTION_FINGERPRINT -> DiagLockMethod.BIOMETRIC
+        else -> DiagLockMethod.PIN
     }
 
     private fun startCountdownIfNeeded() {

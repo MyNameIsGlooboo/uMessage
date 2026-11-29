@@ -217,6 +217,16 @@ object Diag {
         }
     }
 
+    /**
+     * Whether logging is on, without reading the off marker on the main thread: the cached switch when it is known,
+     * else [isEnabled] off the main thread and the last switch value on it. Never throws.
+     */
+    fun isEnabledWithoutIo(): Boolean {
+        if (enabledLoaded) return enabled
+        val main = mainThread
+        return if (main != null && Thread.currentThread() === main) enabled else isEnabled()
+    }
+
     private fun appendDevice(line: StringBuilder, key: String, value: String?) {
         line.append(' ').append(key).append('=').append(DiagFormatter.sanitize(value.orEmpty(), DEVICE_MAX))
     }

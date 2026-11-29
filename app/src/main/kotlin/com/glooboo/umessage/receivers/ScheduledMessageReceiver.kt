@@ -12,6 +12,13 @@ import androidx.annotation.VisibleForTesting
 import androidx.core.app.AlarmManagerCompat
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.helpers.ensureBackgroundThread
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagScheduledHold
+import com.glooboo.umessage.diag.DiagScheduledStage
+import com.glooboo.umessage.diag.DiagSendSource
+import com.glooboo.umessage.diag.DiagSnapshot
+import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.conversationsDB
 import com.glooboo.umessage.extensions.deleteScheduledMessage
 import com.glooboo.umessage.extensions.getAddresses
@@ -44,6 +51,26 @@ internal fun lateMinutes(scheduledMillis: Long, nowMillis: Long): Long? {
     return if (late > SCHEDULED_LATE_AFTER_MILLIS) late / 60_000L else null
 }
 
+/** One diagnostic line about a scheduled message; never its text or a number. */
+private fun scheduled(
+    stage: DiagScheduledStage,
+    messageId: Long,
+    dueAt: Long,
+    exact: Boolean = false,
+    latenessMs: Long = 0L,
+    hold: DiagScheduledHold? = null,
+    error: Class<out Throwable>? = null,
+): DiagEvent.ScheduledEvent = DiagEvent.ScheduledEvent(
+    stage = stage,
+    messageId = messageId,
+    dueAt = dueAt,
+    exact = exact,
+    latenessMs = latenessMs,
+    hold = hold,
+    reason = null,
+    error = error,
+)
+
 class ScheduledMessageReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -57,6 +84,7 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         ensureBackgroundThread {
             try {
+                logAlarmReceived(context, intent)
                 handleIntent(context, intent)
             } finally {
                 try {
@@ -75,19 +103,41 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         }
     }
 
+    /** What the stored row says about a due message: found, held, gone, or unreadable. */
+    private sealed interface DueLookup {
+        data class Found(val message: Message) : DueLookup
+        data class Held(val message: Message) : DueLookup
+        data class ReadFailed(val error: Exception) : DueLookup
+        data object Gone : DueLookup
+    }
+
     /**
      * Looked up by id alone: alarms set by older builds also carry a thread id, which is stale once the message
-     * moved to a temporary thread. An alarm for a message that was deleted, or one already held after a failed
-     * send, does nothing (null): a held message goes out only on the user's Retry.
+     * moved to a temporary thread. The states stay apart so the log can say what happened: a read that failed, a
+     * message already held after a failed send (it goes out only on the user's Retry) or one that is gone.
      */
-    private fun dueMessage(context: Context, messageId: Long): Message? {
+    private fun dueMessage(context: Context, messageId: Long): DueLookup {
         val message = try {
             context.messagesDB.getScheduledMessageById(messageId)
         } catch (e: Exception) {
             e.printStackTrace()
-            return null
+            return DueLookup.ReadFailed(e)
         }
-        return message?.takeUnless { it.isHeldScheduled() }
+        return when {
+            message == null -> DueLookup.Gone
+            message.isHeldScheduled() -> DueLookup.Held(message)
+            else -> DueLookup.Found(message)
+        }
+    }
+
+    /** One "alarm received" line and the system snapshot, before any database read. */
+    private fun logAlarmReceived(context: Context, intent: Intent) {
+        runCatching {
+            if (!Diag.isEnabledWithoutIo()) return@runCatching
+            val messageId = intent.getLongExtra(SCHEDULED_MESSAGE_ID, 0L)
+            Diag.log(scheduled(DiagScheduledStage.ALARM_RECEIVED, messageId, 0L))
+            Diag.log(DiagSnapshot.snapshot(context))
+        }
     }
 
     /** [claim] is [ScheduledSendClaims.claim]; a test puts work between the first read and the claim. */
@@ -98,7 +148,32 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         claim: (Context, Long) -> Boolean = { c, id -> ScheduledSendClaims.claim(c, id) },
     ) {
         val messageId = intent.getLongExtra(SCHEDULED_MESSAGE_ID, 0L)
-        val message = dueMessage(context, messageId) ?: return
+        val message = when (val lookup = dueMessage(context, messageId)) {
+            is DueLookup.Found -> lookup.message
+            is DueLookup.Held -> {
+                Diag.log(
+                    scheduled(
+                        DiagScheduledStage.HELD, messageId, lookup.message.millis(),
+                        hold = DiagScheduledHold.HELD,
+                    ),
+                )
+                null
+            }
+            is DueLookup.ReadFailed -> {
+                Diag.log(
+                    scheduled(
+                        DiagScheduledStage.HELD, messageId, 0L,
+                        hold = DiagScheduledHold.READ_FAILED, error = lookup.error.javaClass,
+                    ),
+                )
+                null
+            }
+            DueLookup.Gone -> {
+                Diag.log(scheduled(DiagScheduledStage.HELD, messageId, 0L, hold = DiagScheduledHold.MESSAGE_GONE))
+                null
+            }
+        }
+        if (message == null) return
 
         // F3: only one sender per message. The alarm, the re-arm on app start or boot and "Send now" can all reach it
         // together; the one that claims the row sends, the others find it taken and stop.
@@ -106,15 +181,58 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
             claim(context, messageId)
         } catch (e: Exception) {
             e.printStackTrace()
+            Diag.log(
+                scheduled(
+                    DiagScheduledStage.HELD, messageId, message.millis(),
+                    hold = DiagScheduledHold.CLAIM_FAILED, error = e.javaClass,
+                ),
+            )
             return
         }
-        if (!claimed) return
+        if (!claimed) {
+            Diag.log(
+                scheduled(
+                    DiagScheduledStage.HELD, messageId, message.millis(), hold = DiagScheduledHold.CLAIM_LOST,
+                ),
+            )
+            return
+        }
         try {
             // K1 hand-over: the row is read again after the claim. The start-up tidy may have swapped its attachments
             // to the app's own copies meanwhile, and the tracker must not write the picker uris back. A row that is
             // gone (sent or deleted meanwhile) or held sends nothing. K2-5: a read that failed leaves the claimed row
             // in the outbox, so it is held with Retry; a row that is gone or held already is left as it is.
-            val claimedMessage = dueMessage(context, messageId) ?: run {
+            val claimedMessage = when (val lookup = dueMessage(context, messageId)) {
+                is DueLookup.Found -> lookup.message
+                is DueLookup.Held -> {
+                    Diag.log(
+                        scheduled(
+                            DiagScheduledStage.HELD, messageId, lookup.message.millis(),
+                            hold = DiagScheduledHold.HELD,
+                        ),
+                    )
+                    null
+                }
+                is DueLookup.ReadFailed -> {
+                    Diag.log(
+                        scheduled(
+                            DiagScheduledStage.HELD, messageId, 0L,
+                            hold = DiagScheduledHold.READ_FAILED, error = lookup.error.javaClass,
+                        ),
+                    )
+                    null
+                }
+                DueLookup.Gone -> {
+                    Diag.log(
+                        scheduled(
+                            DiagScheduledStage.HELD, messageId, message.millis(),
+                            hold = DiagScheduledHold.MESSAGE_GONE,
+                        ),
+                    )
+                    null
+                }
+            }
+            if (claimedMessage == null) {
                 context.holdDiedScheduledSend(message)
                 refreshMessages()
                 return
@@ -129,6 +247,16 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
         val messageId = message.id
         val addresses = message.participants.getAddresses()
         val attachments = message.attachment?.attachments ?: emptyList()
+        val now = System.currentTimeMillis()
+        val lateMillis = (now - message.millis()).coerceAtLeast(0L)
+        val exact = runCatching { messageId.toString() !in context.config.inexactScheduledMessages }
+            .getOrDefault(false)
+        Diag.log(
+            scheduled(
+                DiagScheduledStage.FIRED, messageId, message.millis(), exact = exact,
+                latenessMs = lateMillis,
+            ),
+        )
 
         var notified = false
         fun notifyOnce() {
@@ -142,6 +270,12 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
             // Scheduled before the app kept its own copy: the picker's permission expired or the file is gone.
             // Sending it would go out without the photo, so it is held and the user is told why.
             hold(context, messageId)
+            Diag.log(
+                scheduled(
+                    DiagScheduledStage.HELD, messageId, message.millis(), exact = exact,
+                    hold = DiagScheduledHold.ATTACHMENT_MISSING,
+                ),
+            )
             notifyNotSent(
                 context, message, addresses, attachmentMissing = true,
                 missingNames = context.unreadableScheduledAttachments(message).map { it.filename },
@@ -157,6 +291,8 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
             val outcome = context.sendMessageDetailed(
                 message.body, addresses, message.subscriptionId, attachments, onFailure = { failureKnown = true },
                 onAttachmentHandedOff = context.scheduledAttachmentTracker(message),
+                source = DiagSendSource.SCHEDULED,
+                scheduledId = messageId,
             )
             val handedOff = outcome.handedOff
             if (outcome.partlySent) {
@@ -172,6 +308,12 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
                 // The scheduled row stays, so the message is not lost, but held: it goes out only on the user's
                 // Retry, never again by itself.
                 hold(context, messageId)
+                Diag.log(
+                    scheduled(
+                        DiagScheduledStage.HELD, messageId, message.millis(), exact = exact,
+                        latenessMs = lateMillis, hold = DiagScheduledHold.HELD,
+                    ),
+                )
                 refreshMessages()
                 return
             }
@@ -196,15 +338,37 @@ class ScheduledMessageReceiver : BroadcastReceiver() {
             context.conversationsDB.deleteThreadId(messageId)
             refreshMessages()
             refreshConversations()
+            Diag.log(
+                scheduled(
+                    if (lateMinutes(message.millis(), now) != null) {
+                        DiagScheduledStage.SENT_LATE
+                    } else {
+                        DiagScheduledStage.SENT
+                    },
+                    messageId, message.millis(), exact = exact, latenessMs = lateMillis,
+                ),
+            )
         } catch (e: Exception) {
             hold(context, messageId) // no-op if the row was already handed off and deleted
             notifyOnce()
             context.showErrorToast(e)
+            Diag.log(
+                scheduled(
+                    DiagScheduledStage.FAILED, messageId, message.millis(), exact = exact,
+                    latenessMs = lateMillis, error = e.javaClass,
+                ),
+            )
         } catch (e: Error) {
             hold(context, messageId)
             notifyOnce()
             context.showErrorToast(
                 e.localizedMessage ?: context.getString(org.fossify.commons.R.string.unknown_error_occurred)
+            )
+            Diag.log(
+                scheduled(
+                    DiagScheduledStage.FAILED, messageId, message.millis(), exact = exact,
+                    latenessMs = lateMillis, error = e.javaClass,
+                ),
             )
         }
     }

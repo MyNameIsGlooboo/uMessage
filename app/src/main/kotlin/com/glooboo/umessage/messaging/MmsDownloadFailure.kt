@@ -9,6 +9,9 @@ import android.util.Log
 import androidx.core.content.IntentCompat
 import com.android.mms.transaction.DownloadManager
 import com.glooboo.umessage.R
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMmsStage
 import com.glooboo.umessage.helpers.showMmsDownloadFailedNotification
 import com.glooboo.umessage.receivers.MmsPushDownload
 import com.glooboo.umessage.spam.HistoryCheck
@@ -80,6 +83,7 @@ internal class MmsDownloadFailure(
     }
 
     fun handle(context: Context, intent: Intent) {
+        val started = System.currentTimeMillis()
         val location = intent.getStringExtra(MmsReceivedReceiver.EXTRA_LOCATION_URL).orEmpty()
         intent.getStringExtra(MmsReceivedReceiver.EXTRA_FILE_PATH)?.let { path -> runCatching { File(path).delete() } }
         if (location.isNotEmpty()) {
@@ -101,12 +105,30 @@ internal class MmsDownloadFailure(
         }
         if (outcome == Outcome.Gone) {
             // R2-3: its MMS arrived after all: no toast, no notification.
+            Diag.log(
+                mmsEvent(
+                    DiagMmsStage.FAILED_NOTICE,
+                    subscriptionId = subscriptionId,
+                    rowId = id ?: 0L,
+                    durationMs = System.currentTimeMillis() - started,
+                )
+            )
             Log.i(TAG, "MMS download failed; its notice is gone, its MMS was placed")
             return
         }
         val kept = outcome as? Outcome.Kept
         val inSpam = kept?.inSpam == true
         kept?.let { logKept(context, it) }
+        Diag.log(
+            mmsEvent(
+                DiagMmsStage.FAILED_NOTICE,
+                subscriptionId = subscriptionId,
+                rowId = id ?: 0L,
+                failOpen = kept?.failedOpen == true,
+                durationMs = System.currentTimeMillis() - started,
+                count = if (kept == null) 0 else 1,
+            )
+        )
         Log.w(TAG, "MMS download failed; its notice is kept")
         // E-2 (lead decision): a failure in a Spam chat posts nothing, neither the toast nor the notification.
         if (!inSpam) {
@@ -201,6 +223,7 @@ internal class MmsDownloadFailure(
      */
     fun sweep(context: Context, now: Long = System.currentTimeMillis()) {
         if (!sweeping.compareAndSet(false, true)) return
+        val started = System.currentTimeMillis()
         try {
             val store = store(context)
             // E-25: the batch is taken after the filters, so skipped or running notices never hide an older lost one.
@@ -226,7 +249,16 @@ internal class MmsDownloadFailure(
                         .onFailure { noteFailedTry(context, store, notice) }
                 }
             }
-            if (lost.isNotEmpty()) Log.i(TAG, "Chatless MMS notices swept: ${lost.size}")
+            if (lost.isNotEmpty()) {
+                Log.i(TAG, "Chatless MMS notices swept: ${lost.size}")
+                Diag.log(
+                    mmsEvent(
+                        DiagMmsStage.SWEEP,
+                        durationMs = System.currentTimeMillis() - started,
+                        count = lost.size,
+                    )
+                )
+            }
         } finally {
             sweeping.set(false)
         }
@@ -260,6 +292,7 @@ internal class MmsDownloadFailure(
         val message = IncomingMessage(sender, "", notice.subscriptionId, isMms = true)
         runCatching { log(context, message, IncomingMms.ERROR, PLACE_FAILED, null) }
         Log.w(TAG, "Chatless MMS notice shown unread after failed tries")
+        Diag.log(mmsEvent(DiagMmsStage.FAIL_OPEN, subscriptionId = notice.subscriptionId, failOpen = true))
         return true
     }
 
@@ -302,3 +335,27 @@ internal class MmsDownloadFailure(
         }
     }
 }
+
+/** One MMS diagnostic line. Every argument is a number, a flag or an enum: no address, URL or transaction id. */
+private fun mmsEvent(
+    stage: DiagMmsStage,
+    subscriptionId: Int = SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+    rowId: Long = 0L,
+    failOpen: Boolean = false,
+    durationMs: Long = 0L,
+    count: Int = 0,
+): DiagEvent.MmsReceivedEvent = DiagEvent.MmsReceivedEvent(
+    stage = stage,
+    subscriptionId = subscriptionId,
+    sender = null,
+    skip = null,
+    resultCode = 0,
+    rowId = rowId,
+    duplicate = false,
+    failOpen = failOpen,
+    durationMs = durationMs,
+    sentVsArrivalMs = 0L,
+    parse = null,
+    count = count,
+    error = null,
+)

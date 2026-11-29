@@ -7,11 +7,18 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import androidx.annotation.VisibleForTesting
 import com.glooboo.umessage.databases.MessagesDatabase
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagPendingStage
+import com.glooboo.umessage.diag.DiagSaveOutcome
+import com.glooboo.umessage.diag.OtpKind
 import com.glooboo.umessage.extensions.conversationsDB
 import com.glooboo.umessage.extensions.getThreadId
+import com.glooboo.umessage.helpers.CodeKind
 import com.glooboo.umessage.helpers.NotifyContext
 import com.glooboo.umessage.helpers.NotifyMode
 import com.glooboo.umessage.helpers.OtpCodeExtractor
+import com.glooboo.umessage.helpers.OtpCodes
 import com.glooboo.umessage.helpers.ShortcutHelper
 import com.glooboo.umessage.receivers.PendingSmsRetry
 import com.glooboo.umessage.spam.AllowGroup
@@ -38,6 +45,7 @@ import com.glooboo.umessage.spam.engine.SenderFact
 import com.glooboo.umessage.spam.engine.SenderVerdict
 import com.glooboo.umessage.spam.engine.SpamCause
 import com.glooboo.umessage.spam.engine.SpamEngine
+import com.glooboo.umessage.spam.engine.OtpDetector
 import com.glooboo.umessage.spam.engine.SpamSafetyCheck
 import kotlinx.coroutines.runBlocking
 import java.security.MessageDigest
@@ -91,8 +99,8 @@ object IncomingSmsProcessor {
      * Filters and stores [message]. Throws when it could not be saved anywhere, so the caller keeps the pending
      * row (it is then replayed later). A filter failure never throws: the message is delivered instead.
      */
-    fun process(context: Context, message: PendingSmsEntity, replayed: Boolean = false) {
-        ProviderTruthSms.process(context, message, replayed)
+    fun process(context: Context, message: PendingSmsEntity, replayed: Boolean = false): Long {
+        return ProviderTruthSms.process(context, message, replayed)
     }
 
     /**
@@ -134,6 +142,7 @@ object IncomingSmsProcessor {
         val setting = runCatching { SpamEngine.repository(context).currentSettings().unknownInboxNotify }
             .getOrDefault(SpamSettings().unknownInboxNotify)
         val hasCode = OtpCodeExtractor.extract(message.body) != null
+        logOtp(message, hasCode)
         return NotifyContext(UnknownNotifyPolicy.modeFor(reason, setting, hasCode), reason)
     }
 
@@ -232,40 +241,48 @@ internal object ProviderTruthSms {
     private class StoredRow(val id: Long, val read: Int)
 
     /** Stores [message] where its sender's chat is. Throws only when it could not be stored (or announced) at all. */
-    fun process(context: Context, message: PendingSmsEntity, replayed: Boolean = false) {
+    fun process(context: Context, message: PendingSmsEntity, replayed: Boolean = false): Long {
         val threadId = runCatching { context.getThreadId(message.address) }.getOrDefault(0L)
         val known = runCatching { ArrivalFacts.historyKnown(context, message.address, threadId) }.getOrDefault(false)
-        if (!known) logIssue(context, message, "HISTORY_CHECK_FAILED")
+        if (!known) {
+            logIssue(context, message, "HISTORY_CHECK_FAILED")
+            logPending(DiagPendingStage.HISTORY_CHECK_FAILED, message)
+        }
         val judgement = if (known) SpamEngine.judge(context, message.toIncoming()) else null
         val placed = judgement?.let { ArrivalFacts.wroteToOnArrival(context, message.address, it) }
         // E-4: the sent history could not be read; fail open, as the history check does.
-        if (judgement != null && placed == null) logIssue(context, message, "HISTORY_CHECK_FAILED")
+        if (judgement != null && placed == null) {
+            logIssue(context, message, "HISTORY_CHECK_FAILED")
+            logPending(DiagPendingStage.HISTORY_CHECK_FAILED, message)
+        }
         val spam = placed?.verdict as? SenderVerdict.Spam
         if (placed != null && spam != null) {
             // Reviewer: a text judged Spam is never forwarded, wherever it ends.
-            val outcome = storeInSpam(context, message, threadId, placed, spam.cause, replayed)
-            if (outcome == SpamOutcome.NOT_STORED) {
+            val stored = storeInSpam(context, message, threadId, placed, spam.cause, replayed)
+            if (stored.outcome == SpamOutcome.NOT_STORED) {
+                logPending(DiagPendingStage.SPAM_FALLBACK, message)
                 SilentMarks.clear(context, message)
                 val notify = IncomingSmsProcessor.notifyContextFor(context, message, null)
-                IncomingSmsProcessor.deliverFor(context, message, notify, replayed)
+                return IncomingSmsProcessor.deliverFor(context, message, notify, replayed)
             }
-            return
+            return stored.id
         }
         // E-2: a mark left by an earlier attempt must not make this Messages text look silent to a later replay.
         SilentMarks.clear(context, message)
         val decision = ArrivalFacts.messagesDecision(context, message.address, placed)
         val notify = IncomingSmsProcessor.notifyContextFor(context, message, decision)
-        IncomingSmsProcessor.deliverFor(context, message, notify, replayed)
+        val storedId = IncomingSmsProcessor.deliverFor(context, message, notify, replayed)
         // A-11, D-8: the allowed word that let the text in counts it (a blocked word never does here).
         (placed?.fact as? SenderFact.AutoAllow)?.let { countSpam(context, it.wordRuleId, event = false) }
         IncomingSmsProcessor.forward(context, message)
+        return storedId
     }
 
     /**
      * Reviewer: a queued text older than seven days skips the filter's facts, not its sender's place. A sender judged
      * Spam (blocked or unknown) gets the text silently in Spam; anything else, or a failure, is delivered as before.
      */
-    fun deliverExpired(context: Context, row: PendingSmsEntity) {
+    fun deliverExpired(context: Context, row: PendingSmsEntity): Long {
         val threadId = runCatching { context.getThreadId(row.address) }.getOrDefault(0L)
         val first = verdictOf(context, row.address) as? SenderVerdict.Spam
         // E-3: only a blocked sender's text goes silently to Spam at once. An unknown sender's history is checked
@@ -278,14 +295,17 @@ internal object ProviderTruthSms {
                 ?.verdict as? SenderVerdict.Spam
         }
         val outcome = spam?.let { storeInSpam(context, row, threadId, Judgement(it), it.cause, replayed = true) }
-        if (outcome != null && outcome != SpamOutcome.NOT_STORED) return
+        if (outcome != null && outcome.outcome != SpamOutcome.NOT_STORED) return outcome.id
         SilentMarks.clear(context, row)
-        IncomingSmsProcessor.deliverReadably(context, row, NotifyContext())
+        return IncomingSmsProcessor.deliverReadably(context, row, NotifyContext())
     }
 
     /** The sender's place without writing anything; null when the filter failed. */
     private fun verdictOf(context: Context, address: String): SenderVerdict? =
         runCatching { (UMessage.filter(context) as DefaultSpamFilter).senderJudge.verdict(address) }.getOrNull()
+
+    /** One stored text: how it ended and the provider row it is in (0 when no row of this call is known). */
+    private class SpamResult(val outcome: SpamOutcome, val id: Long)
 
     /** 6.1, the Spam verdict: the row first, then the text read and silent, then the safety check. */
     private fun storeInSpam(
@@ -295,11 +315,14 @@ internal object ProviderTruthSms {
         judgement: Judgement,
         cause: SpamCause,
         replayed: Boolean,
-    ): SpamOutcome {
-        if (threadId <= 0L) return SpamOutcome.NOT_STORED
+    ): SpamResult {
+        if (threadId <= 0L) return SpamResult(SpamOutcome.NOT_STORED, 0L)
         // As the held-message store did, for Spam only: the same text from the same sender within ten seconds is one.
-        val earlier = inboxRows(context, message, threadId, BlockedLimits.DUPLICATE_WINDOW_MS)
-        if (!earlier.isNullOrEmpty()) return SpamOutcome.DUPLICATE
+        val earlier = inboxRows(context, message, threadId, BlockedLimits.DUPLICATE_WINDOW_MS)?.firstOrNull()
+        if (earlier != null) {
+            logPending(DiagPendingStage.DUPLICATE, message, savedRowId = earlier.id)
+            return SpamResult(SpamOutcome.DUPLICATE, earlier.id)
+        }
         val placed = runCatching { SpamPlacement.place(context, threadId, message.address, cause, message.date) }
             .getOrNull()
         if (placed != SpamPlacement.Result.PLACED) {
@@ -309,7 +332,7 @@ internal object ProviderTruthSms {
             } else {
                 logIssue(context, message, placed.name, "ALLOW")
             }
-            return SpamOutcome.NOT_STORED
+            return SpamResult(SpamOutcome.NOT_STORED, 0L)
         }
         // D-2: on disk before the silent insert, so a replay after a kill knows this row was written silently.
         SilentMarks.mark(context, message)
@@ -317,7 +340,11 @@ internal object ProviderTruthSms {
         val id = runCatching { insertSilently(context, message, threadId, replayed) }
             .onFailure { SilentMarks.clear(context, message) }
             .getOrThrow()
-        if (id <= 0L) return SpamOutcome.DUPLICATE.also { SilentMarks.clear(context, message) }
+        if (id <= 0L) {
+            SilentMarks.clear(context, message)
+            logPending(DiagPendingStage.DUPLICATE, message)
+            return SpamResult(SpamOutcome.DUPLICATE, 0L)
+        }
         val outcome = afterSpamInsert(context, message, threadId, id, cause)
         SilentMarks.clear(context, message)
         // D-8: counted only once the text really stays in Spam.
@@ -325,7 +352,7 @@ internal object ProviderTruthSms {
             runCatching { SpamPlacement.raiseUnread(context, threadId) }
             countSpam(context, (judgement.decision() as? FilterDecision.Block)?.ruleId, event = true)
         }
-        return outcome
+        return SpamResult(outcome, id)
     }
 
     /** The safety check (R1) and, for an unknown sender, the opt-in notice of the chat. */
@@ -345,6 +372,7 @@ internal object ProviderTruthSms {
             )
             // D-10: the store kept the row read: the pending row and the mark stay, the replay tries again.
             check(announced) { "A silent text outside Spam could not be made unread" }
+            logPending(DiagPendingStage.SAFETY_ANNOUNCED, message, savedRowId = id)
             return SpamOutcome.ANNOUNCED
         }
         // 4.6: "notify me for texts from unknown senders" (shared with the MMS path).
@@ -396,16 +424,18 @@ internal object ProviderTruthSms {
      * again (idempotent). D-2: only a row this path wrote silently ([SilentMarks]) is looked at again: outside Spam it
      * is made unread and announced, in Spam its unread count goes up. A Messages text is never announced twice.
      */
-    fun recheckStored(context: Context, row: PendingSmsEntity) {
+    fun recheckStored(context: Context, row: PendingSmsEntity): Long {
         SpamEngine.judge(context, row.toIncoming(), "PENDING_REPLAY")
-        if (!SilentMarks.has(context, row)) return
+        if (!SilentMarks.has(context, row)) return 0L
         val threadId = runCatching { context.getThreadId(row.address) }.getOrDefault(0L)
         // E-2: without the thread or the store the row is tried again by a later replay; the mark stays.
         check(threadId > 0L) { "No thread for a text written silently" }
         val rows = checkNotNull(inboxRows(context, row, threadId, 0L)) { "The store could not be read" }
         // read = 0: a kill inside announceStored; its "notify due" marker, written first, posts it.
         val stored = rows.firstOrNull()?.takeIf { it.read != 0 }
+        var savedId = 0L
         if (stored != null) {
+            savedId = stored.id
             val inSpam = runCatching { SpamPlacement.inSpamNow(context, threadId, row.address) }.getOrDefault(false)
             if (SpamSafetyCheck.mustAnnounce(storedSilently = true, threadInSpam = inSpam)) {
                 runCatching { SpamPlacement.dropInvalid(context, threadId) }
@@ -414,11 +444,13 @@ internal object ProviderTruthSms {
                     stored.id, row.address, row.body, threadId, row.subscriptionId, row.date, notify,
                 )
                 check(announced) { "A silent text outside Spam could not be made unread" }
+                logPending(DiagPendingStage.SAFETY_ANNOUNCED, row, savedRowId = stored.id)
             } else {
                 runCatching { SpamPlacement.raiseUnread(context, threadId) }
             }
         }
         SilentMarks.clear(context, row)
+        return savedId
     }
 
     /**
@@ -657,6 +689,45 @@ private fun logIssue(context: Context, message: PendingSmsEntity, reason: String
     }
 }
 
+/** One pending/recovery line: no sender, no text; the sender is only a local tag. Never throws. */
+private fun logPending(
+    stage: DiagPendingStage,
+    message: PendingSmsEntity,
+    savedRowId: Long = 0L,
+    save: DiagSaveOutcome? = null,
+    error: Class<out Throwable>? = null,
+) {
+    runCatching {
+        if (!Diag.isEnabled()) return@runCatching
+        Diag.log(
+            DiagEvent.SmsPendingEvent(
+                stage = stage,
+                queuedId = message.id,
+                ageMs = System.currentTimeMillis() - message.createdAt,
+                subscriptionId = message.subscriptionId,
+                sender = Diag.tag(message.address),
+                savedRowId = savedRowId,
+                save = save,
+                error = error,
+            )
+        )
+    }
+}
+
+/** The code detector's answer for the notification decision: which kind of value it found, never the value. */
+private fun logOtp(message: PendingSmsEntity, hasCode: Boolean) {
+    runCatching {
+        if (!Diag.isEnabled()) return@runCatching
+        val token = if (hasCode) OtpCodes.primary(message.body) else null
+        val kind = when {
+            token == null -> if (OtpDetector.isMarketing(message.body)) OtpKind.MARKETING_VETO else OtpKind.NO_MATCH
+            token.kind == CodeKind.Password -> OtpKind.PASSWORD
+            else -> OtpKind.CODE
+        }
+        Diag.log(DiagEvent.OtpEvent(found = token != null, kind = kind, rowId = 0L, mms = false))
+    }
+}
+
 object PendingSmsQueue {
 
     /** Rows this process is working on right now (row id -> start time), so replay does not process them twice. */
@@ -723,21 +794,22 @@ object PendingSmsQueue {
         }
         lease(row.id, now)
         val expired = PendingSmsPolicy.isExpired(row.createdAt, now)
-        val result = runCatching {
-            when {
-                // Provider truth (R1): the facts again and the safety check on the row that is already stored.
-                alreadyInInbox(context, row) -> ProviderTruthSms.recheckStored(context, row)
-                // A restored message is the user's decision: no second filter pass, and no "already blocked" test
-                // (an identical spam text blocked meanwhile must not stop it from reaching the inbox).
-                row.approved -> IncomingSmsProcessor.deliverReadably(context, row, NotifyContext.NONE)
-                expired -> if (!alreadyBlocked(dao, row)) {
-                    // Reviewer: under provider truth the sender's place still holds (a blocked sender stays silent).
-                    ProviderTruthSms.deliverExpired(context, row)
-                }
-                else -> IncomingSmsProcessor.process(context, row, replayed = true)
-            }
-        }
-        result.exceptionOrNull()?.let { error ->
+        // Already read once, so the stage line costs no extra query: both checks never throw and are asked once.
+        val inInbox = alreadyInInbox(context, row)
+        // No extra blocked-row read for an approved row: it is delivered without the filter, whatever is in Blocked.
+        val blocked = if (expired && !inInbox && !row.approved) alreadyBlocked(dao, row) else false
+        val stage = replayStage(row, inInbox, expired, blocked)
+        logPending(stage, row)
+        val result = runCatching { replayStored(context, row, inInbox, expired, blocked) }
+        val error = result.exceptionOrNull()
+        logPending(
+            stage,
+            row,
+            savedRowId = result.getOrDefault(0L),
+            save = if (error == null) DiagSaveOutcome.SAVED else DiagSaveOutcome.FAILED,
+            error = error?.javaClass,
+        )
+        error?.let { error ->
             val reason = (if (expired) "EXPIRED_" else "") + error.javaClass.simpleName
             runCatching {
                 UMessage.log(context).record(
@@ -752,6 +824,42 @@ object PendingSmsQueue {
         // Let the next replay retry right away instead of waiting out the lease.
         leases.remove(row.id)
         return true
+    }
+
+    /** Stores one due row the way its state says; the returned id is the provider row when one is known. */
+    private fun replayStored(
+        context: Context,
+        row: PendingSmsEntity,
+        inInbox: Boolean,
+        expired: Boolean,
+        blocked: Boolean,
+    ): Long = when {
+        // Provider truth (R1): the facts again and the safety check on the row that is already stored.
+        inInbox -> ProviderTruthSms.recheckStored(context, row)
+        // A restored message is the user's decision: no second filter pass, and no "already blocked" test
+        // (an identical spam text blocked meanwhile must not stop it from reaching the inbox).
+        row.approved -> IncomingSmsProcessor.deliverReadably(context, row, NotifyContext.NONE)
+        expired -> if (!blocked) {
+            // Reviewer: under provider truth the sender's place still holds (a blocked sender stays silent).
+            ProviderTruthSms.deliverExpired(context, row)
+        } else {
+            0L
+        }
+        else -> IncomingSmsProcessor.process(context, row, replayed = true)
+    }
+
+    /** The stage a row is replayed under: a duplicate, a replayed message, or an expired one. */
+    private fun replayStage(
+        row: PendingSmsEntity,
+        inInbox: Boolean,
+        expired: Boolean,
+        blocked: Boolean,
+    ): DiagPendingStage = when {
+        inInbox -> DiagPendingStage.DUPLICATE
+        row.approved -> DiagPendingStage.REPLAYED
+        expired && blocked -> DiagPendingStage.DUPLICATE
+        expired -> DiagPendingStage.EXPIRED
+        else -> DiagPendingStage.REPLAYED
     }
 
     /** The row was stored as blocked already (the process died before the pending row was deleted). */

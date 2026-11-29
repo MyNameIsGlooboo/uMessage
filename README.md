@@ -90,7 +90,7 @@ Safety:
 
 ## Privacy
 
-uMessage keeps its data on your device. The app declares no INTERNET permission, so it cannot send anything off the phone over the network, and CI fails any build that requests it. The only messages it sends are the ones you write and, in every build, the SMS forwards of rules you set up yourself (optional, off by default). Spam is stored in the phone's SMS store, so a phone's SMS backup can include it. See [PRIVACY.md](PRIVACY.md).
+uMessage keeps its data on your device. The app declares no INTERNET permission, so it cannot send anything off the phone over the network, and CI fails any build that requests it. The only messages it sends are the ones you write and, in every build, the SMS forwards of rules you set up yourself (optional, off by default). Spam is stored in the phone's SMS store, so a phone's SMS backup can include it. A local diagnostic log helps with troubleshooting: it is never sent automatically, can be turned off and cleared, and is described in [PRIVACY.md](PRIVACY.md).
 
 ## Build from source
 

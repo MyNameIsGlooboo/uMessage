@@ -16,6 +16,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.extensions.toast
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMessageKind
+import com.glooboo.umessage.diag.DiagSendReport
 import com.glooboo.umessage.extensions.conversationsDB
 import com.glooboo.umessage.extensions.deleteMessage
 import com.glooboo.umessage.extensions.getThreadParticipants
@@ -45,6 +49,20 @@ class MmsSentReceiver : SendStatusReceiver() {
             }
             Telephony.Mms.MESSAGE_BOX_FAILED
         }
+        Diag.log(
+            DiagEvent.SendReportEvent(
+                kind = DiagMessageKind.MMS,
+                report = if (messageBox == Telephony.Mms.MESSAGE_BOX_SENT) {
+                    DiagSendReport.SENT
+                } else {
+                    DiagSendReport.ERROR
+                },
+                resultCode = receiverResultCode,
+                errorCode = intent.getIntExtra(SmsManager.EXTRA_MMS_HTTP_STATUS, 0),
+                messageId = uri?.lastPathSegment?.toLongOrNull() ?: 0L,
+                forward = false,
+            ),
+        )
 
         val values = ContentValues(1).apply {
             put(Telephony.Mms.MESSAGE_BOX, messageBox)
@@ -59,6 +77,17 @@ class MmsSentReceiver : SendStatusReceiver() {
             }
         }
 
+        applySendOutcome(context, intent, messageBox, uri, originalResentMessageId)
+    }
+
+    /** The notifications and cleanup that follow a sent or failed MMS. */
+    private fun applySendOutcome(
+        context: Context,
+        intent: Intent,
+        messageBox: Int,
+        uri: Uri?,
+        originalResentMessageId: Long,
+    ) {
         if (messageBox == Telephony.Mms.MESSAGE_BOX_FAILED && uri != null) {
             showSendingFailedNotification(context, uri)
         } else if (messageBox == Telephony.Mms.MESSAGE_BOX_SENT && uri != null && context.hasFailedSendNotification()) {

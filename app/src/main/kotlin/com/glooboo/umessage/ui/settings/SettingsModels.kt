@@ -127,6 +127,7 @@ class SettingsActions(
     val onOpenForwardRules: () -> Unit = {},
     val onOpenBlocked: () -> Unit = {},
     val onOpenDecisionLog: () -> Unit = {},
+    val onOpenDiagnostics: () -> Unit = {},
     val onOpenBlockedNumbers: () -> Unit = {},
     val onOpenBlockedKeywords: () -> Unit = {},
     val onRequestSimPermission: () -> Unit = {},

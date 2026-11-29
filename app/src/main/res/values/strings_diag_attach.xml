@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Add to report</string>
+    <string name="diag_attach_title">Attach this message</string>
+    <string name="diag_attach_preview_label">Exactly what will be stored:</string>
+    <string name="diag_attach_show_digits">Show digits</string>
+    <string name="diag_attach_warning">Names, links, email addresses and numbers written as words are not masked. The sender is not added, but the text may name them.</string>
+    <string name="diag_attach_add">Add</string>
+    <string name="diag_attach_replace_title">Replace the attached message?</string>
+    <string name="diag_attach_replace_message">The message already attached to the report is removed and this one takes its place.</string>
+    <string name="diag_attach_replace_confirm">Replace</string>
+    <string name="diag_attach_added">Message added to the diagnostic report</string>
+    <string name="diag_attach_add_failed">Could not add the message to the report</string>
+</resources>

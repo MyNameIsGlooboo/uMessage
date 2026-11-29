@@ -4,6 +4,10 @@ import android.content.Context
 import android.database.SQLException
 import android.net.Uri
 import com.glooboo.umessage.BuildConfig
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagBackupKind
+import com.glooboo.umessage.diag.DiagBackupStage
+import com.glooboo.umessage.diag.DiagEvent
 import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.helpers.BlockedKeywordsFormat
 import com.glooboo.umessage.helpers.DateStyle
@@ -111,6 +115,7 @@ object SettingsBackup {
      */
     suspend fun export(context: Context, uri: Uri): Int = withContext(Dispatchers.IO) {
         val app = context.applicationContext
+        Diag.log(DiagEvent.BackupEvent(DiagBackupKind.SETTINGS_BACKUP, DiagBackupStage.STARTED, 0, 0, null))
         val repo = UMessage.repository(app)
         val content = BackupContent(
             rules = repo.rules.first(),
@@ -127,8 +132,15 @@ object SettingsBackup {
             removedMembers = RemovedMarks.read(),
         )
         val text = SettingsBackupFormat.encode(content, System.currentTimeMillis())
-        SafeOutput.write<Unit>(app, uri) { it.write(text.toByteArray(Charsets.UTF_8)) }
-        content.rules.size + content.forwardRules.size
+        val count = content.rules.size + content.forwardRules.size
+        try {
+            SafeOutput.write<Unit>(app, uri) { it.write(text.toByteArray(Charsets.UTF_8)) }
+        } catch (e: IOException) {
+            logSettings(DiagBackupKind.SETTINGS_BACKUP, DiagBackupStage.FAILED, 0, count, e)
+            throw e
+        }
+        logSettings(DiagBackupKind.SETTINGS_BACKUP, DiagBackupStage.DONE, count, count)
+        count
     }
 
     /** Reads and checks the backup at [uri] without changing anything. Never throws; a [Failure] when unusable. */
@@ -176,6 +188,7 @@ object SettingsBackup {
     /** Adds the rules and forward rules (switched off) of [preview] and applies its settings. Never throws. */
     suspend fun apply(context: Context, preview: Preview): Result = withContext(Dispatchers.IO) {
         val app = context.applicationContext
+        Diag.log(DiagEvent.BackupEvent(DiagBackupKind.SETTINGS_RESTORE, DiagBackupStage.STARTED, 0, 0, null))
         try {
             val repo = UMessage.repository(app)
             val before = repo.rules.first().size
@@ -216,13 +229,34 @@ object SettingsBackup {
                 },
                 settingsApplied = applied,
                 keywordsAdded = keywordsAdded,
-            )
-        } catch (_: IOException) {
+            ).also {
+                logSettings(
+                    DiagBackupKind.SETTINGS_RESTORE, DiagBackupStage.DONE,
+                    it.rulesAdded + it.forwardRulesAdded,
+                    it.rulesAdded + it.rulesSkipped + it.forwardRulesAdded + it.forwardRulesSkipped,
+                )
+            }
+        } catch (e: IOException) {
+            logSettings(DiagBackupKind.SETTINGS_RESTORE, DiagBackupStage.FAILED, 0, 0, e)
             Result(failure = Failure.UNREADABLE)
-        } catch (_: SQLException) {
+        } catch (e: SQLException) {
+            logSettings(DiagBackupKind.SETTINGS_RESTORE, DiagBackupStage.FAILED, 0, 0, e)
             Result(failure = Failure.UNREADABLE)
-        } catch (_: IllegalStateException) {
+        } catch (e: IllegalStateException) {
+            logSettings(DiagBackupKind.SETTINGS_RESTORE, DiagBackupStage.FAILED, 0, 0, e)
             Result(failure = Failure.UNREADABLE)
+        }
+    }
+
+    private fun logSettings(
+        kind: DiagBackupKind,
+        stage: DiagBackupStage,
+        count: Int,
+        total: Int,
+        error: Throwable? = null,
+    ) {
+        runCatching {
+            Diag.log(DiagEvent.BackupEvent(kind, stage, count, total, error?.javaClass))
         }
     }
 

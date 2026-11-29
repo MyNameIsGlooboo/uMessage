@@ -2,6 +2,11 @@ package com.glooboo.umessage.messaging
 
 import android.content.Context
 import android.provider.Telephony.Sms.MESSAGE_TYPE_QUEUED
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagScheduledReason
+import com.glooboo.umessage.diag.DiagScheduledStage
+import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.conversationsDB
 import com.glooboo.umessage.extensions.createTemporaryThread
 import com.glooboo.umessage.extensions.getAddresses
@@ -65,7 +70,21 @@ fun Context.bookNextRepeat(message: Message, nowMillis: Long = System.currentTim
         repeat.anchorMonth,
         nowMillis,
     ) ?: return null
-    return saveNextCopy(message, repeat, nextMillis)
+    return saveNextCopy(message, repeat, nextMillis)?.also {
+        val exact = runCatching { it.id.toString() !in config.inexactScheduledMessages }.getOrDefault(false)
+        Diag.log(
+            DiagEvent.ScheduledEvent(
+                stage = DiagScheduledStage.REARMED,
+                messageId = it.id,
+                dueAt = it.millis(),
+                exact = exact,
+                latenessMs = 0L,
+                hold = null,
+                reason = DiagScheduledReason.REPEAT,
+                error = null,
+            ),
+        )
+    }
 }
 
 private fun Context.saveNextCopy(message: Message, repeat: ScheduledRepeat, nextMillis: Long): Message? {

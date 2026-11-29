@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostics</string>
+    <string name="diag_settings_row_summary">Local activity log and report</string>
+    <string name="sks_diagnostics">diagnostics log report crash activity export share bug support troubleshoot</string>
+    <string name="diag_more_options">More options</string>
+    <string name="diag_logging_title">Keep a diagnostic log</string>
+    <string name="diag_logging_on">Recent activity stays on this phone for 7 days, up to 1 MB. It is never sent anywhere unless you share it.</string>
+    <string name="diag_logging_off">New activity is not recorded. Lines already kept stay until you clear them or they expire.</string>
+    <string name="diag_remove_attachment">Remove attached message</string>
+    <string name="diag_remove_attachment_summary">The message you attached for the report is deleted.</string>
+    <string name="diag_report_heading">Report</string>
+    <string name="diag_clear">Clear log</string>
+    <string name="diag_clear_title">Clear the diagnostic log?</string>
+    <string name="diag_clear_message">Every kept line and the attached message are removed. Settings and messages stay as they are.</string>
+    <string name="diag_clear_action">Clear</string>
+    <string name="diag_report_empty">No lines yet.</string>
+    <string name="diag_share">Share report</string>
+    <string name="diag_save">Save report</string>
+    <string name="diag_share_subject">uMessage diagnostic report</string>
+    <string name="diag_share_chooser">Share diagnostic report</string>
+    <string name="diag_share_failed">Could not share the report</string>
+    <string name="diag_save_failed">Could not save the report</string>
+    <string name="diag_saved">Report saved</string>
+    <string name="diag_cleared">Log cleared</string>
+    <string name="diag_clear_failed">Could not clear the log</string>
+    <string name="diag_attachment_removed">Attached message removed</string>
+    <string name="diag_attachment_remove_failed">Could not remove the attached message</string>
+    <string name="diag_toggle_failed">Could not change the logging switch</string>
+</resources>

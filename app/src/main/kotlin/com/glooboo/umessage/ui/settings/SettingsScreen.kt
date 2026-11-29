@@ -555,6 +555,13 @@ private fun AboutPage(state: SettingsUiState, actions: SettingsActions, open: (S
             onClick = actions.onCopyVersion,
         )
         SettingsRow(
+            title = stringResource(R.string.diag_title),
+            summary = stringResource(R.string.diag_settings_row_summary),
+            icon = Symbols.Description,
+            onClick = actions.onOpenDiagnostics,
+            showChevron = true,
+        )
+        SettingsRow(
             title = stringResource(R.string.settings_about_source),
             summary = stringResource(R.string.settings_nav_source_body),
             icon = Symbols.Code,

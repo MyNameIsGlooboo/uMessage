@@ -56,7 +56,8 @@ object DiagSnapshot {
         return DiagEvent.SnapshotEvent(
             appVersionCode = versionCode,
             sdk = Build.VERSION.SDK_INT,
-            powerSave = runCatching { power?.isPowerSaveMode ?: false }.getOrDefault(false),
+            powerSave = powerSave(context),
+            deviceIdle = deviceIdle(context),
             ignoringBatteryOptimizations = runCatching {
                 power?.isIgnoringBatteryOptimizations(context.packageName) ?: false
             }.getOrDefault(false),
@@ -80,6 +81,17 @@ object DiagSnapshot {
             postNotifications = granted(context, Manifest.permission.POST_NOTIFICATIONS),
         )
     }
+
+    /** Power save as the battery saver reports it; false when it cannot be read. Never throws. */
+    internal fun powerSave(context: Context): Boolean = runCatching {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode ?: false
+    }.getOrDefault(false)
+
+    /** Doze (device idle); false when it cannot be read. Never throws. */
+    internal fun deviceIdle(context: Context): Boolean = runCatching {
+        val power = context.getSystemService(PowerManager::class.java)
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && power?.isDeviceIdleMode == true
+    }.getOrDefault(false)
 
     private fun granted(context: Context, permission: String): Boolean = runCatching {
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

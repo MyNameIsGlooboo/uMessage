@@ -8,6 +8,10 @@ import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.glooboo.umessage.databases.DatabaseBackups
 import com.glooboo.umessage.databases.RecoveryAttempts
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagDatabaseKind
+import com.glooboo.umessage.diag.DiagDatabaseStage
+import com.glooboo.umessage.diag.DiagEvent
 import com.glooboo.umessage.spam.AllowGroup
 import com.glooboo.umessage.spam.DecisionReason
 import com.glooboo.umessage.spam.FirstRun
@@ -49,13 +53,36 @@ internal class SpamDatabaseRecovery(
     private val name: String,
     /** The backup [SpamDatabase.build] just moved aside, when this open follows a downgrade. */
     private val downgradedFrom: File?,
+    /** The on-disk version read before the open; null on the main thread and for a new file. */
+    private val versionBefore: Int? = null,
 ) : RoomDatabase.Callback() {
 
     override fun onOpen(db: SupportSQLiteDatabase) {
+        Diag.log(opened())
+        // onOpen runs only after every upgrade step worked; a failed one throws and never reaches this callback.
+        val before = versionBefore
+        if (before != null && before < SpamDatabase.VERSION) {
+            Diag.log(
+                DiagEvent.DatabaseEvent(
+                    DiagDatabaseKind.SPAM, DiagDatabaseStage.MIGRATION, before, SpamDatabase.VERSION, true, null,
+                )
+            )
+        }
         runCatching {
             if (downgradedFrom != null) importNewer(downgradedFrom) else restoreFromNewestBackup()
-        }.onFailure { Log.e(TAG, "Recovering $name from a backup failed", it) }
+        }.onFailure {
+            Log.e(TAG, "Recovering $name from a backup failed", it)
+            Diag.log(recovery(success = false), it)
+        }
     }
+
+    private fun opened() = DiagEvent.DatabaseEvent(
+        DiagDatabaseKind.SPAM, DiagDatabaseStage.OPENED, SpamDatabase.VERSION, SpamDatabase.VERSION, true, null,
+    )
+
+    private fun recovery(success: Boolean) = DiagEvent.DatabaseEvent(
+        DiagDatabaseKind.SPAM, DiagDatabaseStage.RECOVERY, 0, SpamDatabase.VERSION, success, null,
+    )
 
     private fun importNewer(backup: File) {
         val copied = DatabaseBackups.withAttached(context.getDatabasePath(name), backup) { db ->
@@ -64,6 +91,7 @@ internal class SpamDatabaseRecovery(
             }
         }
         if (copied.all { it }) DatabaseBackups.retire(backup, state = "imported")
+        Diag.log(recovery(success = copied.all { it }))
         Log.w(TAG, "Imported $name from ${backup.name}; tables copied: $copied")
     }
 
@@ -80,6 +108,7 @@ internal class SpamDatabaseRecovery(
             }
         }
         backups.forEach { DatabaseBackups.retire(it) }
+        Diag.log(recovery(success = true))
         Log.i(TAG, "Restored rules, blocked messages and events of $name from ${newest.name}")
     }
 

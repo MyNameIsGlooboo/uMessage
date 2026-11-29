@@ -58,6 +58,9 @@ abstract class SendStatusReceiver : BroadcastReceiver() {
         /** How many parts the message was split into; set by SmsSender on every part's sent intent. */
         const val EXTRA_PART_COUNT = "com.glooboo.spamless.extra.PART_COUNT"
 
+        /** The scheduled message a send came from; set by SmsSender when the send has one, else absent. */
+        const val EXTRA_SCHEDULED_ID = "com.glooboo.spamless.extra.SCHEDULED_MESSAGE_ID"
+
         const val NO_ERROR_CODE = -1
 
         /** The SMS row id in a content://sms/<id> uri, or null when the uri does not end in a number. */

@@ -9,6 +9,8 @@ import com.klinker.android.send_message.Settings
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 import com.glooboo.umessage.R
+import com.glooboo.umessage.diag.DiagMessageKind
+import com.glooboo.umessage.diag.DiagSendSource
 import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.deleteMessage
 import com.glooboo.umessage.extensions.getThreadId
@@ -66,8 +68,12 @@ fun Context.sendMessageCompat(
     resend: MessageKey? = null,
     onFailure: () -> Unit = {},
     onAttachmentHandedOff: (Attachment) -> Unit = {},
+    source: DiagSendSource = DiagSendSource.COMPOSER,
+    scheduledId: Long = 0L,
 ): Boolean =
-    sendMessageDetailed(text, addresses, subId, attachments, resend, onFailure, onAttachmentHandedOff).handedOff
+    sendMessageDetailed(
+        text, addresses, subId, attachments, resend, onFailure, onAttachmentHandedOff, source, scheduledId,
+    ).handedOff
 
 /**
  * Sends the message using the in-app SmsManager API wrappers if it's an SMS or using android-smsmms for MMS.
@@ -87,8 +93,11 @@ fun Context.sendMessageDetailed(
     resend: MessageKey? = null,
     onFailure: () -> Unit = {},
     onAttachmentHandedOff: (Attachment) -> Unit = {},
+    source: DiagSendSource = DiagSendSource.COMPOSER,
+    scheduledId: Long = 0L,
 ): SendOutcome = sendToDistinctRecipients(
-    text, distinctRecipients(addresses), subId, attachments, resend, onFailure, onAttachmentHandedOff,
+    text, distinctRecipients(addresses), subId, attachments, resend, onFailure, onAttachmentHandedOff, source,
+    scheduledId,
 )
 
 /** Drops a recipient that is the same number as an earlier one written another way ("+4671..." and "071..."). */
@@ -108,7 +117,11 @@ private fun Context.sendToDistinctRecipients(
     resend: MessageKey?,
     onFailure: () -> Unit,
     onAttachmentHandedOff: (Attachment) -> Unit,
+    source: DiagSendSource,
+    scheduledId: Long,
 ): SendOutcome {
+    val started = System.nanoTime()
+    val sendSource = if (resend != null) DiagSendSource.RETRY else source
     val settings = getSendMessageSettings()
     activeSendSubscriptionId(subId)?.let { settings.subscriptionId = it }
 
@@ -125,12 +138,18 @@ private fun Context.sendToDistinctRecipients(
     if (isMms && messageId != null && attachments.size > 1) {
         return resendBundledMms(
             MessageKey(messageId, true), text, addresses, attachments, settings, onFailure, onAttachmentHandedOff,
-        ).also { WroteToGroup.undoUnlessSent(this, joined, it) }
+        ).also {
+            WroteToGroup.undoUnlessSent(this, joined, it)
+            logSend(
+                DiagMessageKind.MMS, sendSource, text, attachments, addresses.size, it, 0, null, started,
+                scheduledId,
+            )
+        }
     }
     if (isMms) {
         sendMmsParts(messagingUtils, text, addresses, attachments, settings, messageId, progress, onAttachmentHandedOff)
     } else {
-        sendSmsPart(messagingUtils, text, addresses, settings, messageId, progress)
+        sendSmsPart(messagingUtils, text, addresses, settings, messageId, progress, scheduledId)
     }
     if (progress.failed) {
         onFailure()
@@ -144,6 +163,11 @@ private fun Context.sendToDistinctRecipients(
     val outcome = SendOutcome(progress.handedOff, progress.remaining, progress.sentCount, progress.textSent)
     // D-6: nothing reached the provider, so nobody was written to: the members this send made go again.
     WroteToGroup.undoUnlessSent(this, joined, outcome)
+    val kind = if (isMms) DiagMessageKind.MMS else DiagMessageKind.SMS
+    logSend(
+        kind, sendSource, text, attachments, addresses.size, outcome, progress.errorCode, progress.error, started,
+        scheduledId,
+    )
     return outcome
 }
 
@@ -153,6 +177,8 @@ private class SendProgress {
     var failed = false
     var sentCount = 0
     var textSent = false
+    var errorCode = 0
+    var error: Class<out Throwable>? = null
     val remaining = ArrayList<Attachment>()
     val sentUris = ArrayList<String>()
 }
@@ -243,6 +269,7 @@ private fun Context.sendSmsPart(
     settings: Settings,
     messageId: Long?,
     progress: SendProgress,
+    scheduledId: Long,
 ) {
     try {
         messagingUtils.sendSmsMessage(
@@ -250,12 +277,15 @@ private fun Context.sendSmsPart(
             addresses = addresses.toSet(),
             subId = settings.subscriptionId,
             requireDeliveryReport = settings.deliveryReports,
-            messageId = messageId
+            messageId = messageId,
+            scheduledId = scheduledId,
         )
     } catch (e: SmsException) {
         // A sending error leaves a failed row in the provider; the other errors leave nothing.
         progress.handedOff = e.errorCode == ERROR_SENDING_MESSAGE
         progress.failed = true
+        progress.errorCode = e.errorCode
+        progress.error = e.exception?.javaClass ?: e.javaClass
         when (e.errorCode) {
             EMPTY_DESTINATION_ADDRESS -> toast(id = R.string.empty_destination_address, length = LENGTH_LONG)
             ERROR_PERSISTING_MESSAGE -> toast(id = R.string.unable_to_save_message, length = LENGTH_LONG)
@@ -271,6 +301,7 @@ private fun Context.sendSmsPart(
     } catch (e: Exception) {
         progress.handedOff = false
         progress.failed = true
+        progress.error = e.javaClass
         Log.e("Messaging", "Sending an SMS failed", e)
         toast(id = R.string.message_send_retry_later, length = LENGTH_LONG)
     }

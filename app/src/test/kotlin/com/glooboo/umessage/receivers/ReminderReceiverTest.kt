@@ -7,6 +7,7 @@ import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.glooboo.umessage.R
+import com.glooboo.umessage.diag.Diag
 import com.glooboo.umessage.extensions.config
 import com.glooboo.umessage.extensions.getMessagesDB
 import com.glooboo.umessage.helpers.LOCK_SCREEN_NOTHING
@@ -21,7 +22,9 @@ import com.google.common.truth.Truth.assertThat
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowAlarmManager
@@ -30,6 +33,9 @@ import org.robolectric.shadows.ShadowAlarmManager
 @RunWith(AndroidJUnit4::class)
 class ReminderReceiverTest {
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val notifications
         get() = shadowOf(context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
@@ -37,6 +43,7 @@ class ReminderReceiverTest {
 
     @Before
     fun setUp() {
+        Diag.installForTest(folder.newFolder())
         resetSharedMessagesDatabase()
         ShadowAlarmManager.setCanScheduleExactAlarms(true)
     }
@@ -71,6 +78,9 @@ class ReminderReceiverTest {
         val target = shadowOf(notification.contentIntent).savedIntent
         assertThat(target.getLongExtra(THREAD_ID, 0L)).isEqualTo(8L)
         assertThat(target.hasExtra(SEARCHED_MESSAGE_ID)).isFalse()
+        val fired = Diag.report().lines().single { it.contains("stage=REMINDER_FIRED") }
+        assertThat(fired).contains("messageId=31")
+        assertThat(fired).contains("latenessMs=")
     }
 
     @Test

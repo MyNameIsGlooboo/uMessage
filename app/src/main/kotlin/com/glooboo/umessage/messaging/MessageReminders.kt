@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import androidx.core.app.AlarmManagerCompat
+import com.glooboo.umessage.diag.Diag
 import com.glooboo.umessage.extensions.getMessagesDB
 import com.glooboo.umessage.helpers.StarredMessages
 import com.glooboo.umessage.models.Message
@@ -66,12 +67,17 @@ fun Context.armReminder(reminder: MessageReminder): Boolean {
             AlarmManagerCompat.setExactAndAllowWhileIdle(
                 alarmManager, AlarmManager.RTC_WAKEUP, reminder.remindAt, pendingIntent
             )
+            logReminderArmed(reminder, exact = true)
             return true
-        } catch (_: SecurityException) {
+        } catch (e: SecurityException) {
             // Access revoked between the check and the call: fall through to the inexact alarm.
+            Diag.log(
+                reminderEvent(reminder, exact = false, error = e.javaClass),
+            )
         }
     }
     AlarmManagerCompat.setAndAllowWhileIdle(alarmManager, AlarmManager.RTC_WAKEUP, reminder.remindAt, pendingIntent)
+    logReminderArmed(reminder, exact = false)
     return false
 }
 

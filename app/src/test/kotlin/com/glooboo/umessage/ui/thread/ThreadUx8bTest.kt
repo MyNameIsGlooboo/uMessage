@@ -21,7 +21,7 @@ class ThreadUx8bTest {
         val e = entries()
         assertThat(e.map { it.action }).containsExactly(
             SelectionAction.Share, SelectionAction.Details, SelectionAction.SaveText,
-            SelectionAction.ReadAloud, SelectionAction.Remind,
+            SelectionAction.ReadAloud, SelectionAction.Remind, SelectionAction.AddToReport,
         ).inOrder()
     }
 

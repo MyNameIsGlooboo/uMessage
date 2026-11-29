@@ -11,6 +11,10 @@ import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 import org.fossify.commons.extensions.getMyContactsCursor
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMessageKind
+import com.glooboo.umessage.diag.DiagSendReport
 import com.glooboo.umessage.extensions.conversationsDB
 import com.glooboo.umessage.extensions.getMessageRecipientAddress
 import com.glooboo.umessage.extensions.getNameFromAddress
@@ -66,6 +70,22 @@ class SmsStatusSentReceiver : SendStatusReceiver() {
                 noDefault = intent.getBooleanExtra(EXTRA_NO_DEFAULT, false)
             )
         }
+        Diag.log(
+            DiagEvent.SendReportEvent(
+                kind = DiagMessageKind.SMS,
+                report = when (outcome) {
+                    SentParts.Outcome.SENT -> DiagSendReport.SENT
+                    SentParts.Outcome.FAILED_FIRST -> DiagSendReport.FAILED_FIRST
+                    SentParts.Outcome.FAILED_AGAIN -> DiagSendReport.FAILED_AGAIN
+                    SentParts.Outcome.STILL_SENDING -> DiagSendReport.STILL_SENDING
+                },
+                resultCode = receiverResultCode,
+                errorCode = intent.getIntExtra(EXTRA_ERROR_CODE, NO_ERROR_CODE),
+                messageId = messageIdOf(messageUri) ?: 0L,
+                forward = intent.getLongExtra(EXTRA_FORWARD_LOG_ID, NO_LOG_ID) > 0,
+                scheduledId = intent.getLongExtra(EXTRA_SCHEDULED_ID, 0L),
+            ),
+        )
     }
 
     override fun updateAppDatabase(context: Context, intent: Intent, receiverResultCode: Int) {

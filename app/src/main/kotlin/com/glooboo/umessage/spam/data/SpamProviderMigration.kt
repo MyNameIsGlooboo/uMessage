@@ -14,6 +14,7 @@ import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.glooboo.umessage.BuildConfig
+import com.glooboo.umessage.diag.Diag
 import com.glooboo.umessage.extensions.getConversations
 import com.glooboo.umessage.extensions.getMMS
 import com.glooboo.umessage.extensions.getThreadId
@@ -996,7 +997,10 @@ object SpamProviderMigration {
     ): MigrationResult {
         return synchronized(lock) {
             sweepHelpers(context)
-            runWith(moverFor(context.applicationContext), limit, noteUnreadNow, passFollows)
+            runWith(moverFor(context.applicationContext), limit, noteUnreadNow, passFollows).also { result ->
+                // Rows moved into the inbox have no saved-receipt line: the receipt audit starts after them.
+                if (result.moved > 0) Diag.markAuditBoundary()
+            }
         }
     }
 

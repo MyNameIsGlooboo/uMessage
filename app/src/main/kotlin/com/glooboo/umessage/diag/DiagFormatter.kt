@@ -47,6 +47,9 @@ object DiagFormatter {
                 put(line, "durationMs", event.durationMs)
                 put(line, "retried", event.retried)
                 put(line, "lost", event.lost)
+                putClass(line, "error", event.error)
+                put(line, "powerSave", event.powerSave)
+                put(line, "deviceIdle", event.deviceIdle)
             }
             is DiagEvent.SmsPendingEvent -> start(timeMillis, "SMS_PENDING").also { line ->
                 put(line, "stage", event.stage)
@@ -56,6 +59,7 @@ object DiagFormatter {
                 event.sender?.let { put(line, "sender", it) }
                 put(line, "savedRowId", event.savedRowId)
                 event.save?.let { put(line, "save", it) }
+                putClass(line, "error", event.error)
             }
             is DiagEvent.MmsReceivedEvent -> start(timeMillis, "MMS_RECEIVED").also { line ->
                 put(line, "stage", event.stage)
@@ -81,6 +85,7 @@ object DiagFormatter {
                 put(line, "errorCode", event.errorCode)
                 putClass(line, "error", event.error)
                 put(line, "durationMs", event.durationMs)
+                if (event.scheduledId > 0L) put(line, "scheduledId", event.scheduledId)
             }
             is DiagEvent.SendReportEvent -> start(timeMillis, "SEND_REPORT").also { line ->
                 put(line, "kind", event.kind)
@@ -89,6 +94,7 @@ object DiagFormatter {
                 put(line, "errorCode", event.errorCode)
                 put(line, "messageId", event.messageId)
                 put(line, "forward", event.forward)
+                if (event.scheduledId > 0L) put(line, "scheduledId", event.scheduledId)
             }
             is DiagEvent.StaleOutboxEvent -> start(timeMillis, "STALE_OUTBOX").also { line ->
                 put(line, "kind", event.kind)
@@ -110,9 +116,11 @@ object DiagFormatter {
                 put(line, "mode", event.mode)
                 put(line, "block", event.block)
                 put(line, "dnd", event.dnd)
-                put(line, "appEnabled", event.appEnabled)
-                put(line, "permissionGranted", event.permissionGranted)
+                event.appEnabled?.let { put(line, "appEnabled", it) }
+                event.permissionGranted?.let { put(line, "permissionGranted", it) }
                 put(line, "importance", event.importance)
+                put(line, "rowId", event.rowId)
+                put(line, "mms", event.mms)
             }
             is DiagEvent.SpamDecisionEvent -> start(timeMillis, "SPAM_DECISION").also { line ->
                 put(line, "allowed", event.allowed)
@@ -127,6 +135,8 @@ object DiagFormatter {
             is DiagEvent.OtpEvent -> start(timeMillis, "OTP").also { line ->
                 put(line, "found", event.found)
                 put(line, "kind", event.kind)
+                put(line, "rowId", event.rowId)
+                put(line, "mms", event.mms)
             }
             is DiagEvent.ForwardEvent -> start(timeMillis, "FORWARD").also { line ->
                 put(line, "stage", event.stage)
@@ -136,6 +146,7 @@ object DiagFormatter {
                 event.retry?.let { put(line, "retry", it) }
                 put(line, "attempts", event.attempts)
                 putClass(line, "error", event.error)
+                if (event.forwardLogId > 0L) put(line, "forwardLogId", event.forwardLogId)
             }
             is DiagEvent.BackupEvent -> start(timeMillis, "BACKUP").also { line ->
                 put(line, "kind", event.kind)
@@ -212,6 +223,7 @@ object DiagFormatter {
                 put(line, "readContacts", event.readContacts)
                 put(line, "readPhoneState", event.readPhoneState)
                 put(line, "postNotifications", event.postNotifications)
+                put(line, "deviceIdle", event.deviceIdle)
             }
         }
         if (error != null) appendError(line, error)
@@ -246,18 +258,14 @@ object DiagFormatter {
 
     fun isValid(line: String): Boolean {
         val parts = line.split(' ')
-        if (parts.size < 2) return false
-        val time = parts[0].toLongOrNull() ?: return false
-        if (time <= 0L) return false
-        if (!EVENT.matches(parts[1])) return false
-        for (i in 2 until parts.size) {
-            val token = parts[i]
-            val equals = token.indexOf('=')
-            if (equals <= 0 || equals == token.lastIndex) return false
-            if (!KEY.matches(token.substring(0, equals))) return false
-            if (!VALUE.matches(token.substring(equals + 1))) return false
-        }
-        return true
+        val time = parts[0].toLongOrNull() ?: 0L
+        return parts.size >= 2 && time > 0L && EVENT.matches(parts[1]) && parts.drop(2).all(::isValidToken)
+    }
+
+    private fun isValidToken(token: String): Boolean {
+        val equals = token.indexOf('=')
+        if (equals <= 0 || equals == token.lastIndex) return false
+        return KEY.matches(token.substring(0, equals)) && VALUE.matches(token.substring(equals + 1))
     }
 
     fun timeOf(line: String): Long? = line.substringBefore(' ').toLongOrNull()

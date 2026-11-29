@@ -6,6 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Telephony.Sms
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMessageKind
+import com.glooboo.umessage.diag.DiagSendReport
 import com.glooboo.umessage.extensions.messagesDB
 import com.glooboo.umessage.extensions.messagingUtils
 import com.glooboo.umessage.helpers.refreshMessages
@@ -56,6 +60,21 @@ class SmsStatusDeliveredReceiver : SendStatusReceiver() {
         }
 
         updateSmsStatusAndDateSent(context, messageUri, System.currentTimeMillis())
+        Diag.log(
+            DiagEvent.SendReportEvent(
+                kind = DiagMessageKind.SMS,
+                report = when (status) {
+                    Sms.STATUS_COMPLETE -> DiagSendReport.DELIVERED
+                    Sms.STATUS_FAILED -> DiagSendReport.ERROR
+                    else -> DiagSendReport.STILL_SENDING
+                },
+                resultCode = status,
+                errorCode = 0,
+                messageId = messageIdOf(messageUri) ?: 0L,
+                forward = false,
+                scheduledId = intent.getLongExtra(EXTRA_SCHEDULED_ID, 0L),
+            ),
+        )
     }
 
     private fun updateSmsStatusAndDateSent(context: Context, messageUri: Uri?, timeSentInMillis: Long = -1L) {

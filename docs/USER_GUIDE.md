@@ -207,6 +207,25 @@ shared content ready to send, or search by name or number to reach a chat or a c
 - Calls are not blocked, except from numbers on Android's own block list.
 - uMessage never connects to the internet, so it has no cloud spam database. Everything is decided on your phone.
 
+## Diagnostics
+
+uMessage keeps a diagnostic log on your phone to help work out why a message was late, a notification did not appear, or the app crashed. It is on by default and local only: the app has no internet access, so nothing is sent to the developer automatically. Only you can share or save the report.
+
+Open it from Settings > About > **Diagnostics**. The page lists the report as lines, oldest first, and has:
+
+- A switch to turn the log on or off. Turning it off stops new lines; lines already saved stay until you clear them or they are seven days old.
+- **Clear log**, which asks first, then empties the log and removes an attached message. It also changes the short sender codes, so codes in an older saved report no longer match new ones.
+- An attached message, if you added one, with **Remove attached message**. The page can only remove an attachment; it cannot add one.
+- **Share report** and **Save report** in the overflow menu (three dots), which give you the same text.
+
+To add a message to the report, press and hold it in a chat, open the selection menu (three dots) and choose **Add to report**. Digits are masked by default; tick **Show digits** to store the text as written. Names, links, e-mail addresses and numbers written as words are not masked, so check the preview. Nothing is attached unless you add it.
+
+A shared copy is temporary: uMessage deletes it about 15 minutes after the share sheet opens, or at a later app start once it is older than 15 minutes. It also goes sooner if you open Diagnostics or share another report; clearing the log or removing the attached message schedules any copy left in the cache for deletion after the same 15 minutes. A saved file stays where you put it. The report is plain text, so look at it before sending it and give it only to someone you trust.
+
+The log holds times and typed details: a snapshot of the phone and the app taken at start-up, exit reasons (Android 11 and later) and crashes, SMS and MMS receiving and sending, notifications, spam decisions (never the rule text), verification-code detection, forwarding, backups and restores, app lock (never the PIN, pattern or fingerprint), and database and permission changes. When an SMS arrives, and when a scheduled message's alarm is booked or fires, it also notes whether the phone was in power saving and idle (doze). It records the outcome when held messages are replayed, when a reminder fires, and the local message row id on notification lines so a missing notification can be traced to the message. It never holds message text, phone numbers, names, rule text or exception messages. A sender appears as a six-character code made from a random key on the phone; the same sender gives the same code, but it is not anonymous to someone who has your phone. The log keeps about 1 MB for seven days, then older lines are dropped. A crash record keeps the exception class and stack frames, not the exception message, and the app still crashes and is handled by Android as usual.
+
+The log and its attachment are left out of Android cloud backup and device transfer, and are removed if you clear the app's storage or uninstall uMessage.
+
 ## Getting help
 
 Report problems at https://github.com/MyNameIsGlooboo/uMessage/issues. Do not paste real phone numbers or message text; replace them with made-up ones. Security problems go to the private channel described in [SECURITY.md](../SECURITY.md).

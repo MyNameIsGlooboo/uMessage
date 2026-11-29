@@ -4,6 +4,9 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import androidx.annotation.VisibleForTesting
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagScheduledStage
 import com.glooboo.umessage.extensions.getMessagesDB
 import com.glooboo.umessage.helpers.ReminderNotification
 import com.glooboo.umessage.messaging.REMINDER_ID
@@ -24,11 +27,24 @@ class ReminderReceiver : BroadcastReceiver() {
         val reminder = runCatching {
             runBlocking { context.getMessagesDB().MessageRemindersDao().get(reminderId) }
         }.getOrNull() ?: return
-        val shown = runCatching {
+        val firedAt = System.currentTimeMillis()
+        val result = runCatching {
             ReminderNotification(context).show(reminder, context.resolveReminderTarget(reminder))
-        }.isSuccess
+        }
+        Diag.log(
+            DiagEvent.ScheduledEvent(
+                stage = DiagScheduledStage.REMINDER_FIRED,
+                messageId = reminder.messageId,
+                dueAt = reminder.remindAt,
+                exact = false,
+                latenessMs = (firedAt - reminder.remindAt).coerceAtLeast(0L),
+                hold = null,
+                reason = null,
+                error = result.exceptionOrNull()?.javaClass,
+            ),
+        )
         // Deleted once it fired, so re-arming after a reboot never fires it a second time. If showing it threw, it is
         // kept, so the next re-arm tries again instead of losing the reminder.
-        if (shown) context.cancelReminder(reminderId)
+        if (result.isSuccess) context.cancelReminder(reminderId)
     }
 }

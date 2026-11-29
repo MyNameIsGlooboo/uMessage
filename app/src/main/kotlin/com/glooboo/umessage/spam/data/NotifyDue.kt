@@ -105,7 +105,7 @@ object NotifyDue {
         val marker = value?.let { DueMarker.decode(it) }
         if (id == null || marker == null || now - marker.createdAt > PendingSmsPolicy.MAX_AGE_MS) {
             runCatching { synchronized(lock) { prefs(context).edit().remove(key).commit() } }
-            NotifyLog.record(null, 0L, NotifyResult.SKIPPED_STALE)
+            NotifyLog.record(null, 0L, NotifyResult.SKIPPED_STALE, rowId = id ?: 0L)
             return false
         }
         // Being posted right now by this process, or settled meanwhile: not ours, and not waiting.
@@ -194,7 +194,9 @@ private object DueReplay {
     fun outcome(context: Context, id: Long, marker: DueMarker, row: DueRow?): NotifyResult {
         // Only the message the marker was written for: same id, still in the inbox, same date.
         if (row == null || row.type != Telephony.Sms.MESSAGE_TYPE_INBOX || row.date != marker.date) {
-            return NotifyLog.record(null, row?.threadId ?: 0L, NotifyResult.SKIPPED_STALE)
+            return NotifyLog.record(
+                null, row?.threadId ?: 0L, NotifyResult.SKIPPED_STALE, rowId = id,
+            )
         }
         val skip = when {
             row.read != 0 -> NotifyResult.SKIPPED_READ
@@ -203,7 +205,7 @@ private object DueReplay {
             enteredSpamSince(context, row, marker.createdAt) -> NotifyResult.SKIPPED_SPAM
             else -> null
         }
-        if (skip != null) return NotifyLog.record(null, row.threadId, skip)
+        if (skip != null) return NotifyLog.record(null, row.threadId, skip, rowId = id)
         return context.postReceivedMessageNotification(
             messageId = id,
             isMms = false,

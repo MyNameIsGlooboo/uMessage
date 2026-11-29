@@ -18,6 +18,7 @@ class RegexHoldersGuardTest {
     /** Source file under `com/glooboo/umessage/` to the classes that hold or build its regexes. */
     private val holders: Map<String, List<String>> = mapOf(
         "databases/DatabaseBackups.kt" to listOf("databases.DatabaseBackups"),
+        "diag/DiagFormatter.kt" to listOf("diag.DiagFormatter"),
         "export/ConversationExportJob.kt" to listOf("export.ConversationFileFormat"),
         "export/ExportFileName.kt" to listOf("export.ExportFileName"),
         "extensions/DialIntent.kt" to listOf("extensions.DialIntentKt"),

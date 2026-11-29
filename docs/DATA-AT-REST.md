@@ -8,7 +8,8 @@ encrypted by the app itself yet.
 
 - **Android file-based encryption.** `conversations.db` (the message cache and `spam_threads`, the list of chats
   shown in Spam), `spamless.db` (rules, the two automatic allow lists, and older spam not yet moved),
-  `files/spamless_decisions.log` and the shared prefs live in credential-encrypted app storage. On
+  `files/spamless_decisions.log`, `noBackupFilesDir/diagnostics/` (the diagnostic log) and the shared prefs live in
+  credential-encrypted app storage. On
   phones with file-based encryption (required for phones that ship with Android 10 or later; uMessage runs from
   Android 8) these files are encrypted with a key that only exists after the user unlocks the phone once after
   boot, so a stolen phone that is off, or has not been unlocked since boot, gives nothing away. Older phones use
@@ -18,7 +19,23 @@ encrypted by the app itself yet.
 - **No backups.** `allowBackup="false"`, `fullBackupContent` and `dataExtractionRules` exclude every domain from
   cloud backup and device-to-device transfer (checked in this wave).
 - **No message text in logs.** Logcat lines describe failures (exception, counts, file names), never message text
-  or numbers; the decision log never holds message text and now keeps entries for 7 days (SU-40).
+  or numbers; the decision log never holds message text and now keeps entries for 7 days (SU-40). The diagnostic log
+  records typed events only (numbers, flags, enum names, sender codes and exception classes), never message text,
+  numbers, names, rule text or exception messages.
+- **Diagnostic log files.** `noBackupFilesDir/diagnostics/` holds `diag-0.log` and `diag-1.log` (up to 512 KB each,
+  seven days, about 1 MB together), the `tag.key` used to make the six-character sender codes, the `attachment.txt`
+  slot (an optional message the user chose, digits masked by default and stored as written if the user chooses to
+  show them, up to 10,000 characters, seven days), and small `off`,
+  `exit.watermark` and `audit.watermark` files. The log never holds message text, phone numbers, names, rule text or
+  exception messages; the attached message is the only free text and can still contain names, links, e-mail
+  addresses and numbers written as words. Clear removes the logs and the attachment and rotates `tag.key`, so old
+  codes no longer match; the exit watermark survives Clear so an exit is not recorded twice. The folder is under
+  `noBackupFilesDir` and, with `allowBackup="false"`, is excluded from Android cloud backup and device transfer.
+- **Shared diagnostic report copy.** Sharing the report writes the text to `cache/shared_logs` for the app
+  the user picks. The copy is deleted about 15 minutes after the share sheet opens, or at the next app start once it
+  is older than 15 minutes; it also goes when Diagnostics opens or another report is shared, and clearing the log or
+  removing the attached message schedules any remaining copy for deletion after the same 15 minutes. The report is
+  plain text, so the copy holds whatever the report showed, including any attached message.
 - **Notifications.** By default uMessage asks Android to show only the sender on a locked phone (SB-16): the posted
   notification is private and carries a public version with the sender. Whether Android honours that depends on the
   phone's own lock-screen setting: when it is set to "show all content", Android draws the private version in full, and

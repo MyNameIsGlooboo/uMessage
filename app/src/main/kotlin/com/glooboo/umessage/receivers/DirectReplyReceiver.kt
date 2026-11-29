@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
 import org.fossify.commons.extensions.notificationManager
 import org.fossify.commons.extensions.showErrorToast
 import org.fossify.commons.helpers.SimpleContactsHelper
+import com.glooboo.umessage.diag.DiagSendSource
 import com.glooboo.umessage.extensions.*
 import com.glooboo.umessage.helpers.NotifyContext
 import com.glooboo.umessage.helpers.NotifyLog
@@ -68,6 +69,7 @@ class DirectReplyReceiver : BroadcastReceiver() {
             val subscriptionId = getReplySubscriptionId(context, address, threadId)
             handedOff = context.sendMessageDetailed(
                 body, recipients, subscriptionId, emptyList(), onFailure = { failed = true },
+                source = DiagSendSource.DIRECT_REPLY,
             ).handedOff
             // The reply just sent, not whatever the other side texted meanwhile (I19).
             val message = context.getMessages(
@@ -150,7 +152,10 @@ class DirectReplyReceiver : BroadcastReceiver() {
             post(manager, shown.id, again)
             NotifyLog.record(channel, threadId, NotifyResult.REPOSTED)
         } catch (e: Exception) {
-            NotifyLog.record(channel, threadId, NotifyResult.FAILED, cause = e)
+            NotifyLog.record(
+                channel, threadId, NotifyResult.FAILED, cause = e,
+                delivery = NotifyLog.delivery(context, channel),
+            )
             shownId?.let { id -> runCatching { manager.cancel(id) } }
         }
     }

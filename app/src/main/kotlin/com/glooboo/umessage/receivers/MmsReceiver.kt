@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.Telephony
+import android.telephony.SubscriptionManager
 import android.util.Log
 import androidx.core.content.IntentCompat
 import com.bumptech.glide.Glide
@@ -21,6 +22,10 @@ import com.glooboo.umessage.extensions.isVideoMimeType
 import com.glooboo.umessage.extensions.shouldUnarchive
 import com.glooboo.umessage.extensions.showReceivedMessageNotification
 import com.glooboo.umessage.extensions.updateConversationArchivedStatus
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMmsStage
+import com.glooboo.umessage.diag.OtpKind
 import com.glooboo.umessage.helpers.NotifyContext
 import com.glooboo.umessage.helpers.OtpCodeExtractor
 import com.glooboo.umessage.helpers.refreshConversations
@@ -74,9 +79,13 @@ class MmsReceiver : BroadcastReceiver() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
+        val started = System.currentTimeMillis()
+        // Read before goAsync(): after it, resultCode is RESULT_OK again.
+        val loggedResultCode = resultCode
         val pending = goAsync()
         if (MmsDownloadFailure.isFailed(intent)) {
-            keepFailedNotice(context.applicationContext, intent, pending)
+            runCatching { logFailedResult(intent, loggedResultCode) }
+            keepFailedNotice(context.applicationContext, intent, pending, started, loggedResultCode)
             return
         }
         val handler = MmsDownloadHandler()
@@ -85,6 +94,7 @@ class MmsReceiver : BroadcastReceiver() {
             handler.onReceive(context, intent)
         } catch (t: Throwable) {
             Log.e(TAG, "mmslib could not start handling a downloaded MMS", t)
+            runCatching { logFinished(intent, started, loggedResultCode) }
             runCatching { pending.finish() }
             return
         }
@@ -100,12 +110,43 @@ class MmsReceiver : BroadcastReceiver() {
                 } catch (t: Throwable) {
                     Log.e(TAG, "Downloaded MMS could not be finished", t)
                 } finally {
+                    runCatching { logFinished(intent, started, loggedResultCode) }
                     runCatching { pending.finish() }
                 }
             }
         } catch (t: Throwable) {
+            runCatching { logFinished(intent, started, loggedResultCode) }
             runCatching { pending.finish() }
         }
+    }
+
+    /** One diagnostic line for a failed result; the code is the broadcast's own result code. */
+    private fun logFailedResult(intent: Intent, resultCode: Int) {
+        Diag.log(
+            mmsDiagEvent(
+                DiagMmsStage.FAILED_NOTICE,
+                subscriptionId = intent.getIntExtra(
+                    MmsReceivedReceiver.SUBSCRIPTION_ID,
+                    SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                ),
+                resultCode = resultCode,
+            )
+        )
+    }
+
+    /** One diagnostic line when the result is done; only numbers, never the file path or URL. */
+    private fun logFinished(intent: Intent, started: Long, resultCode: Int) {
+        Diag.log(
+            mmsDiagEvent(
+                DiagMmsStage.FINISHED,
+                subscriptionId = intent.getIntExtra(
+                    MmsReceivedReceiver.SUBSCRIPTION_ID,
+                    SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+                ),
+                resultCode = resultCode,
+                durationMs = System.currentTimeMillis() - started,
+            )
+        )
     }
 
     /**
@@ -122,7 +163,13 @@ class MmsReceiver : BroadcastReceiver() {
         if (stored != null) handler.onMessageReceived(context, stored) else failure.handle(context, intent)
     }
 
-    private fun keepFailedNotice(context: Context, intent: Intent, pending: BroadcastReceiver.PendingResult) {
+    private fun keepFailedNotice(
+        context: Context,
+        intent: Intent,
+        pending: BroadcastReceiver.PendingResult,
+        started: Long,
+        resultCode: Int,
+    ) {
         try {
             ensureBackgroundThread {
                 try {
@@ -130,10 +177,12 @@ class MmsReceiver : BroadcastReceiver() {
                 } catch (t: Throwable) {
                     Log.e(TAG, "Failed MMS download could not be handled", t)
                 } finally {
+                    runCatching { logFinished(intent, started, resultCode) }
                     runCatching { pending.finish() }
                 }
             }
         } catch (t: Throwable) {
+            runCatching { logFinished(intent, started, resultCode) }
             runCatching { pending.finish() }
         }
     }
@@ -265,6 +314,14 @@ internal class MmsDownloadHandler : MmsReceivedReceiver() {
                 context.getLatestMMS()
             } ?: return
 
+            Diag.log(
+                mmsDiagEvent(
+                    DiagMmsStage.SAVED,
+                    subscriptionId = mms.subscriptionId,
+                    rowId = mms.id,
+                    count = mms.participants.size,
+                )
+            )
             val address = mms.getSender()?.phoneNumbers?.firstOrNull()?.normalizedNumber ?: mms.senderPhoneNumber
             placeAndAnnounce(context.applicationContext, mms, address)
         } catch (t: Throwable) {
@@ -306,12 +363,28 @@ internal class MmsDownloadHandler : MmsReceivedReceiver() {
             noticeCounted = noticeCountedIn == mms.threadId,
             body = mms.body,
         )
+        Diag.log(
+            mmsDiagEvent(
+                stage = if (place is MmsPlace.Spam) DiagMmsStage.BLOCKED else DiagMmsStage.PLACED,
+                subscriptionId = mms.subscriptionId,
+                sender = mmsSenderTag(sender),
+                rowId = mms.id,
+                count = mms.participants.size,
+                failOpen = place is MmsPlace.Messages && !place.forwards,
+            )
+        )
         unlogged?.flushUnless(sweepRowHolds(place, noticeCountedIn, mms.threadId))
         placer.forgetNoticeChat(noticeThread, mms.threadId, noticeCountedIn)
         // L1-1: a quiet notice the counted notice posted goes when this MMS ended outside that Spam chat.
         placer.withdrawNotice(noticeCountedIn, mms.threadId, place)
         // The notice is gone (the library deleted it once the MMS was stored): its mark is not needed any more.
         noticeUri?.let { uri -> runCatching { AndroidMmsSpamStore(context).markNotice(uri, null) } }
+        deliverPlaced(context, mms, address, place)
+        Log.i(MmsReceiver.TAG, "Downloaded MMS placed: ${place.javaClass.simpleName}")
+    }
+
+    /** Announces and forwards a placed MMS in Messages; updates only the chat when it is quiet or in Spam. */
+    private fun deliverPlaced(context: Context, mms: Message, address: String, place: MmsPlace) {
         when (place) {
             is MmsPlace.Messages -> {
                 announce(context, mms, address, place.reason)
@@ -321,7 +394,6 @@ internal class MmsDownloadHandler : MmsReceivedReceiver() {
             // No notification, no unarchive, no forward; the chat and the lists are updated.
             MmsPlace.QuietGroup, is MmsPlace.Spam -> updateChatOf(context, mms, false)
         }
-        Log.i(MmsReceiver.TAG, "Downloaded MMS placed: ${place.javaClass.simpleName}")
     }
 
     /** Its text is forwarded; the pictures are not (forwards are plain SMS). */
@@ -373,8 +445,17 @@ internal class MmsDownloadHandler : MmsReceivedReceiver() {
 
         val setting = runCatching { SpamSettingsStore(context).get().unknownInboxNotify }
             .getOrDefault(SpamSettings().unknownInboxNotify)
+        val otpFound = OtpCodeExtractor.extract(mms.body) != null
+        Diag.log(
+            DiagEvent.OtpEvent(
+                otpFound,
+                if (otpFound) OtpKind.CODE else OtpKind.NO_MATCH,
+                rowId = mms.id,
+                mms = true,
+            ),
+        )
         val notify = NotifyContext(
-            mode = UnknownNotifyPolicy.modeFor(reason, setting, OtpCodeExtractor.extract(mms.body) != null),
+            mode = UnknownNotifyPolicy.modeFor(reason, setting, otpFound),
             reason = reason,
             isGroup = mms.participants.size > 1,
         )

@@ -1,12 +1,17 @@
 package com.glooboo.umessage.spam.data
 
 import android.content.Context
+import android.os.Looper
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.glooboo.umessage.databases.DatabaseBackups
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagDatabaseKind
+import com.glooboo.umessage.diag.DiagDatabaseStage
+import com.glooboo.umessage.diag.DiagEvent
 import com.glooboo.umessage.ui.spam.RuleNotes
 
 @Database(
@@ -155,17 +160,28 @@ abstract class SpamDatabase : RoomDatabase() {
 
         /** Builds the database exactly as the app opens it. Tests call this directly to get an unshared instance. */
         internal fun build(context: Context, name: String): SpamDatabase {
+            // The version line needs a disk read; it is skipped on the main thread, where building a database is wrong.
+            val offMain = Looper.myLooper() != Looper.getMainLooper()
+            val fromVersion = if (offMain) DatabaseBackups.fileVersion(context.getDatabasePath(name)) else null
             // Downgrade policy, see SpamDatabaseRecovery: a file from a newer schema is moved aside and its rows
             // copied into a fresh database of this schema, never wiped.
             val downgradedFrom = DatabaseBackups.moveAsideIfNewer(context, name, VERSION)
             ForwardTrip.markIfBeforeForwardRules(context, name)
-            return Room.databaseBuilder(context, SpamDatabase::class.java, name)
+            val database = Room.databaseBuilder(context, SpamDatabase::class.java, name)
                 .addMigrations(*ALL_MIGRATIONS)
-                // Acts only when moving a newer file aside failed (so nothing was copied): opening empty beats the
-                // SMS app crashing on every launch. Never on upgrade: a missing migration must fail in testing.
+                // Acts only when moving a newer file aside failed (so nothing was copied): opening empty beats
+                // the SMS app crashing on every launch. Never on upgrade: a missing migration must fail.
                 .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
-                .addCallback(SpamDatabaseRecovery(context, name, downgradedFrom))
+                .addCallback(SpamDatabaseRecovery(context, name, downgradedFrom, fromVersion))
                 .build()
+            if (fromVersion != null) {
+                Diag.log(
+                    DiagEvent.DatabaseEvent(
+                        DiagDatabaseKind.SPAM, DiagDatabaseStage.VERSION, fromVersion, VERSION, true, null,
+                    )
+                )
+            }
+            return database
         }
     }
 }

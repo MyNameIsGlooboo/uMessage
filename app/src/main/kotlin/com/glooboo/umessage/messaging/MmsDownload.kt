@@ -1,5 +1,10 @@
 package com.glooboo.umessage.messaging
 
+import android.telephony.SubscriptionManager
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMmsSkip
+import com.glooboo.umessage.diag.DiagMmsStage
 import com.glooboo.umessage.models.Message
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -100,6 +105,7 @@ enum class MmsRetryResult { Started, AlreadyDownloading, NotPending, StartFailed
  * The tap: looks the message up, marks it downloading and asks the system to download it. [lookup] reads the
  * notification-ind row (null when it is gone, say it was downloaded meanwhile); [start] hands it to the system.
  */
+@Suppress("TooGenericExceptionCaught") // Fail open: any error starting the download leaves the retry button.
 fun retryMmsDownload(
     messageId: Long,
     tracker: MmsDownloadTracker,
@@ -107,13 +113,66 @@ fun retryMmsDownload(
     lookup: (Long) -> PendingMms?,
     start: (PendingMms) -> Unit,
 ): MmsRetryResult {
-    val pending = lookup(messageId) ?: return MmsRetryResult.NotPending
-    if (!tracker.begin(messageId, nowMillis)) return MmsRetryResult.AlreadyDownloading
+    val pending = lookup(messageId)
+    if (pending == null) {
+        Diag.log(mmsEvent(DiagMmsStage.DOWNLOAD_SKIPPED, skip = DiagMmsSkip.NOT_CANDIDATE, rowId = messageId))
+        return MmsRetryResult.NotPending
+    }
+    if (!tracker.begin(messageId, nowMillis)) {
+        Diag.log(
+            mmsEvent(
+                DiagMmsStage.DOWNLOAD_SKIPPED,
+                subscriptionId = pending.subscriptionId,
+                skip = DiagMmsSkip.ALREADY_STARTED,
+                rowId = messageId,
+            )
+        )
+        return MmsRetryResult.AlreadyDownloading
+    }
     return try {
         start(pending)
+        Diag.log(
+            mmsEvent(
+                DiagMmsStage.DOWNLOAD_REQUESTED,
+                subscriptionId = pending.subscriptionId,
+                rowId = messageId,
+            )
+        )
         MmsRetryResult.Started
-    } catch (_: Exception) {
+    } catch (e: Exception) {
+        Diag.log(
+            mmsEvent(
+                DiagMmsStage.DOWNLOAD_SKIPPED,
+                subscriptionId = pending.subscriptionId,
+                skip = DiagMmsSkip.DOWNLOAD_START_FAILED,
+                rowId = messageId,
+                error = e::class.java,
+            )
+        )
         tracker.fail(messageId)
         MmsRetryResult.StartFailed
     }
 }
+
+/** One MMS diagnostic line. Only numbers, flags and enums: no address, URL or transaction id. */
+private fun mmsEvent(
+    stage: DiagMmsStage,
+    subscriptionId: Int = SubscriptionManager.INVALID_SUBSCRIPTION_ID,
+    skip: DiagMmsSkip? = null,
+    rowId: Long = 0L,
+    error: Class<out Throwable>? = null,
+): DiagEvent.MmsReceivedEvent = DiagEvent.MmsReceivedEvent(
+    stage = stage,
+    subscriptionId = subscriptionId,
+    sender = null,
+    skip = skip,
+    resultCode = 0,
+    rowId = rowId,
+    duplicate = false,
+    failOpen = false,
+    durationMs = 0L,
+    sentVsArrivalMs = 0L,
+    parse = null,
+    count = 0,
+    error = error,
+)

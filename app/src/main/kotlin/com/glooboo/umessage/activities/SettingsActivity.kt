@@ -91,6 +91,7 @@ import com.glooboo.umessage.ui.settings.SimCards
 import com.glooboo.umessage.ui.settings.SimMessagesDialog
 import com.glooboo.umessage.ui.settings.SpamSummary
 import com.glooboo.umessage.ui.log.DecisionLogActivity
+import com.glooboo.umessage.ui.diag.DiagnosticsActivity
 import com.glooboo.umessage.ui.spam.BlockedNumbersActivity
 import com.glooboo.umessage.spam.ForwardingAvailability
 import com.glooboo.umessage.ui.spam.ForwardGatePolicy
@@ -370,6 +371,7 @@ class SettingsActivity : ComposeSimpleActivity() {
             // Provider truth: the old Spam list is not opened any more; Spam is the main screen's tab.
             onOpenBlocked = { openSpamTab() },
             onOpenDecisionLog = { open(DecisionLogActivity::class.java) },
+            onOpenDiagnostics = { open(DiagnosticsActivity::class.java) },
             onOpenBlockedNumbers = { open(BlockedNumbersActivity::class.java) },
             onOpenBlockedKeywords = { open(ManageBlockedKeywordsActivity::class.java) },
             onRequestSimPermission = { phoneStatePermission.launch(Manifest.permission.READ_PHONE_STATE) },

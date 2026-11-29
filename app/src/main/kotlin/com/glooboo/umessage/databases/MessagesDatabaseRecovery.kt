@@ -5,6 +5,10 @@ import android.util.Log
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagDatabaseKind
+import com.glooboo.umessage.diag.DiagDatabaseStage
+import com.glooboo.umessage.diag.DiagEvent
 
 /**
  * Downgrade policy of conversations.db.
@@ -31,8 +35,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
  * of that sort, so auto-delete never removes the texts those chats received before that sort.
  * MessagesDatabaseRecoverySpamThreadsTest pins this.
  */
-internal class MessagesDatabaseRecovery(private val context: Context, private val name: String) :
-    RoomDatabase.Callback() {
+internal class MessagesDatabaseRecovery(
+    private val context: Context,
+    private val name: String,
+    /** The on-disk version read before the open; null on the main thread and for a new file. */
+    private val versionBefore: Int? = null,
+) : RoomDatabase.Callback() {
 
     /**
      * Never runs SQL on [db], Room's own connection: the restore opens a connection of its own
@@ -40,12 +48,34 @@ internal class MessagesDatabaseRecovery(private val context: Context, private va
      * on [db] just before this callback (J14). Every failure is caught and leaves the backup for the next open.
      */
     override fun onOpen(db: SupportSQLiteDatabase) {
+        Diag.log(opened())
+        // onOpen runs only after every upgrade step worked; a failed one throws and never reaches this callback.
+        val before = versionBefore
+        if (before != null && before < MessagesDatabase.VERSION) {
+            Diag.log(migration(before))
+        }
         val newest = DatabaseBackups.restorableBackups(context, name, MessagesDatabase.VERSION).firstOrNull() ?: return
         runCatching { restoreFromNewestBackup() }.onFailure {
             Log.e(TAG, "Restoring $name from a backup failed", it)
+            Diag.log(recovery(success = false), it)
             runCatching { RecoveryAttempts.failed(context, newest) }
+        }.onSuccess {
+            Diag.log(recovery(success = true))
         }
     }
+
+    private fun opened() = DiagEvent.DatabaseEvent(
+        DiagDatabaseKind.MESSAGES, DiagDatabaseStage.OPENED,
+        MessagesDatabase.VERSION, MessagesDatabase.VERSION, true, null,
+    )
+
+    private fun migration(before: Int) = DiagEvent.DatabaseEvent(
+        DiagDatabaseKind.MESSAGES, DiagDatabaseStage.MIGRATION, before, MessagesDatabase.VERSION, true, null,
+    )
+
+    private fun recovery(success: Boolean) = DiagEvent.DatabaseEvent(
+        DiagDatabaseKind.MESSAGES, DiagDatabaseStage.RECOVERY, 0, MessagesDatabase.VERSION, success, null,
+    )
 
     private fun restoreFromNewestBackup() {
         val backups = DatabaseBackups.restorableBackups(context, name, MessagesDatabase.VERSION)

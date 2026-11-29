@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">عیب‌یابی</string>
+    <string name="diag_settings_row_summary">گزارش فعالیت روی همین گوشی</string>
+    <string name="sks_diagnostics">عیب‌یابی گزارش خطا کرش فعالیت خروجی اشتراک اشکال پشتیبانی</string>
+    <string name="diag_more_options">گزینه‌های بیشتر</string>
+    <string name="diag_logging_title">گزارش عیب‌یابی نگه داشته بشه</string>
+    <string name="diag_logging_on">فعالیت‌های اخیر تا ۷ روز، حداکثر ۱ مگابایت، روی همین گوشی می‌مونه. تا خودت به اشتراک نذاری جایی نمی‌ره.</string>
+    <string name="diag_logging_off">فعالیت جدید ثبت نمی‌شه. خط‌هایی که الان هستن تا وقتی پاکشون نکنی یا منقضی بشن می‌مونن.</string>
+    <string name="diag_remove_attachment">حذف پیام پیوست</string>
+    <string name="diag_remove_attachment_summary">پیامی که برای گزارش پیوست کردی پاک می‌شه.</string>
+    <string name="diag_report_heading">گزارش</string>
+    <string name="diag_clear">پاک کردن گزارش</string>
+    <string name="diag_clear_title">گزارش عیب‌یابی پاک بشه؟</string>
+    <string name="diag_clear_message">همهٔ خط‌های نگه‌داشته‌شده و پیام پیوست حذف می‌شن. تنظیمات و پیام‌ها دست نمی‌خورن.</string>
+    <string name="diag_clear_action">پاک کن</string>
+    <string name="diag_report_empty">هنوز خطی ثبت نشده.</string>
+    <string name="diag_share">اشتراک‌گذاری گزارش</string>
+    <string name="diag_save">ذخیرهٔ گزارش</string>
+    <string name="diag_share_subject">گزارش عیب‌یابی uMessage</string>
+    <string name="diag_share_chooser">اشتراک‌گذاری گزارش عیب‌یابی</string>
+    <string name="diag_share_failed">اشتراک‌گذاری گزارش انجام نشد</string>
+    <string name="diag_save_failed">ذخیرهٔ گزارش انجام نشد</string>
+    <string name="diag_saved">گزارش ذخیره شد</string>
+    <string name="diag_cleared">گزارش پاک شد</string>
+    <string name="diag_clear_failed">پاک کردن گزارش انجام نشد</string>
+    <string name="diag_attachment_removed">پیام پیوست حذف شد</string>
+    <string name="diag_attachment_remove_failed">حذف پیام پیوست انجام نشد</string>
+    <string name="diag_toggle_failed">تغییر وضعیت گزارش انجام نشد</string>
+</resources>

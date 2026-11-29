@@ -25,6 +25,9 @@ internal class PlainMessageNotification(
         val body: String,
         val channelId: String?,
         val alertOnlyOnce: Boolean = false,
+        /** The provider row the message is about (0 when unknown), for the diag line. */
+        val rowId: Long = 0L,
+        val isMms: Boolean = false,
     )
 
     /**
@@ -35,7 +38,12 @@ internal class PlainMessageNotification(
         val threadId = request.threadId
         // R9: Android drops a post to a channel that does not exist, without an error. FAILED keeps the marker.
         val channel = channelFor(request.channelId)
-            ?: return NotifyLog.record(null, threadId, NotifyResult.FAILED, cause)
+            ?: return NotifyLog.record(
+                null, threadId, NotifyResult.FAILED, cause,
+                delivery = NotifyLog.delivery(context, null),
+                rowId = request.rowId,
+                isMms = request.isMms,
+            )
         val result = runCatching {
             notifyFault?.invoke(NotifyStage.PLAIN)
             context.notificationManager.notify(threadId.hashCode(), build(request, channel))
@@ -43,8 +51,18 @@ internal class PlainMessageNotification(
         // S1: no shortcut on this post, so the parent channel is the one that rings.
         val delivery = NotifyLog.delivery(context, channel)
         return result.fold(
-            onSuccess = { NotifyLog.record(channel, threadId, NotifyResult.FALLBACK, cause, delivery) },
-            onFailure = { NotifyLog.record(channel, threadId, NotifyResult.FAILED, it, delivery) },
+            onSuccess = {
+                NotifyLog.record(
+                    channel, threadId, NotifyResult.FALLBACK, cause, delivery,
+                    rowId = request.rowId, isMms = request.isMms,
+                )
+            },
+            onFailure = {
+                NotifyLog.record(
+                    channel, threadId, NotifyResult.FAILED, it, delivery,
+                    rowId = request.rowId, isMms = request.isMms,
+                )
+            },
         )
     }
 

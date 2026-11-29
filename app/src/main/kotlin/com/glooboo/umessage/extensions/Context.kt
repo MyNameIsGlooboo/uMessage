@@ -1552,13 +1552,22 @@ internal fun Context.postReceivedMessageNotification(
 ): NotifyResult {
     if (isMessageSavedAsRead(messageId, isMms)) {
         runCatching { notificationManager.cancel(threadId.hashCode()) }
-        return NotifyLog.record(null, threadId, NotifyResult.SKIPPED_READ)
+        return NotifyLog.record(
+            null, threadId, NotifyResult.SKIPPED_READ, rowId = messageId, isMms = isMms,
+        )
     }
     return runCatching {
         notificationHelper.postMessageNotification(
             messageId, isMms, address, body, threadId, bitmap, senderName, subscriptionId, notify,
         )
-    }.getOrElse { NotifyLog.record(null, threadId, NotifyResult.FAILED, it) }
+    }.getOrElse {
+        NotifyLog.record(
+            null, threadId, NotifyResult.FAILED, it,
+            delivery = NotifyLog.delivery(this, null),
+            rowId = messageId,
+            isMms = isMms,
+        )
+    }
 }
 
 /** True when the saved copy of the message is already read (the chat was opened meanwhile). */

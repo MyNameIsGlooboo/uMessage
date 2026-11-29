@@ -11,6 +11,10 @@ import com.glooboo.umessage.dialogs.DeleteConfirmationDialog
 import com.glooboo.umessage.dialogs.MessageDetailsDialog
 import com.glooboo.umessage.dialogs.askForReminder
 import com.glooboo.umessage.dialogs.ShareTextDialog
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagAttachment
+import com.glooboo.umessage.diag.DiagAttachmentAction
+import com.glooboo.umessage.diag.DiagEvent
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import androidx.lifecycle.lifecycleScope
@@ -24,12 +28,15 @@ import java.util.Locale
 import com.glooboo.umessage.models.Attachment
 import com.glooboo.umessage.models.Message
 import com.glooboo.umessage.ui.components.askYesNo
+import com.glooboo.umessage.ui.components.showComposeDialog
+import com.glooboo.umessage.ui.diag.AttachMessageDialog
 import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.extensions.copyToClipboard
 import com.glooboo.umessage.helpers.HiddenChats
 import com.glooboo.umessage.helpers.SensitiveClip
 import org.fossify.commons.extensions.shareTextIntent
 import org.fossify.commons.extensions.showErrorToast
+import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.ensureBackgroundThread
 
 /**
@@ -86,6 +93,7 @@ class ThreadSelectionActions(
             SelectionAction.SaveAs -> saveSelected(selected)
             SelectionAction.Forward -> forward(selected.first())
             SelectionAction.Star -> vm.stars.toggle(selected)
+            SelectionAction.AddToReport -> if (selected.size == 1) attachToReport(selected.first())
             else -> handleSingleOrRemove(action, selected)
         }
     }
@@ -171,6 +179,38 @@ class ThreadSelectionActions(
                 attachments.firstOrNull()?.let { putExtra(Intent.EXTRA_STREAM, it.getUri()) }
             }
             activity.startActivity(this)
+        }
+    }
+
+    /** H: one message, opt-in. The body goes to the dialog directly; only Add stores it, off the main thread. */
+    private fun attachToReport(message: Message) {
+        if (isRecycleBin() || message.body.isEmpty()) return
+        val body = message.body
+        ensureBackgroundThread {
+            val replacing = DiagAttachment.get() != null
+            activity.showComposeDialog { dismiss ->
+                AttachMessageDialog(
+                    body = body,
+                    replacing = replacing,
+                    onAdd = { text ->
+                        dismiss()
+                        ensureBackgroundThread {
+                            val added = DiagAttachment.add(text)
+                            if (added) {
+                                val action = if (replacing) {
+                                    DiagAttachmentAction.REPLACED
+                                } else {
+                                    DiagAttachmentAction.ADDED
+                                }
+                                Diag.log(DiagEvent.AttachmentEvent(action, text.length))
+                            }
+                            val resultText = if (added) R.string.diag_attach_added else R.string.diag_attach_add_failed
+                            activity.toast(activity.getString(resultText))
+                        }
+                    },
+                    onDismiss = dismiss,
+                )
+            }
         }
     }
 

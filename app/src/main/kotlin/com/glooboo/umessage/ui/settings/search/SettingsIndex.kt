@@ -11,6 +11,7 @@ import com.glooboo.umessage.ui.settings.search.SettingsTarget.BACKUP
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.BLOCKED_NUMBERS
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.DECISION_LOG
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.DEFAULT_SIM
+import com.glooboo.umessage.ui.settings.search.SettingsTarget.DIAGNOSTICS
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.FORWARD_OPTIONS
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.FORWARD_RULES
 import com.glooboo.umessage.ui.settings.search.SettingsTarget.LANGUAGE
@@ -147,6 +148,7 @@ object SettingsIndex {
         SettingsIndexEntry(R.string.settings_privacy_title, PG_ABOUT, ABOUT, R.string.settings_nav_privacy_body, R.string.sks_privacy),
         SettingsIndexEntry(R.string.privacy_policy, PG_ABOUT, ABOUT, R.string.privacy_policy_body, R.string.sks_privacy_policy),
         SettingsIndexEntry(R.string.settings_about_version, PG_ABOUT, ABOUT, null, R.string.sks_version),
+        SettingsIndexEntry(R.string.diag_title, PG_ABOUT, DIAGNOSTICS, R.string.diag_settings_row_summary, R.string.sks_diagnostics),
         SettingsIndexEntry(R.string.settings_about_source, PG_ABOUT, ABOUT, R.string.settings_nav_source_body, R.string.sks_source),
         SettingsIndexEntry(R.string.settings_nav_licenses_row, PG_ABOUT, LICENSES, R.string.settings_nav_licenses_body, R.string.sks_licenses),
     )

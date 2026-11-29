@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">افزودن به گزارش</string>
+    <string name="diag_attach_title">پیوست کردن این پیام</string>
+    <string name="diag_attach_preview_label">دقیقاً چیزی که ذخیره می‌شه:</string>
+    <string name="diag_attach_show_digits">نمایش رقم‌ها</string>
+    <string name="diag_attach_warning">اسم‌ها، لینک‌ها، ایمیل‌ها و شماره‌هایی که با حروف نوشته شدن پوشونده نمی‌شن. فرستنده اضافه نمی‌شه، ولی شاید توی متن اسمش باشه.</string>
+    <string name="diag_attach_add">اضافه کن</string>
+    <string name="diag_attach_replace_title">پیام پیوست‌شده جایگزین بشه؟</string>
+    <string name="diag_attach_replace_message">پیامی که الان به گزارش پیوسته حذف می‌شه و این پیام جاش می‌آد.</string>
+    <string name="diag_attach_replace_confirm">جایگزین کن</string>
+    <string name="diag_attach_added">پیام به گزارش عیب‌یابی اضافه شد</string>
+    <string name="diag_attach_add_failed">پیام به گزارش اضافه نشد</string>
+</resources>

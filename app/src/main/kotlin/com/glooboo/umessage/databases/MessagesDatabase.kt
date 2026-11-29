@@ -2,12 +2,17 @@
 package com.glooboo.umessage.databases
 
 import android.content.Context
+import android.os.Looper
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagDatabaseKind
+import com.glooboo.umessage.diag.DiagDatabaseStage
+import com.glooboo.umessage.diag.DiagEvent
 import com.glooboo.umessage.helpers.Converters
 import com.glooboo.umessage.interfaces.AttachmentsDao
 import com.glooboo.umessage.interfaces.ConversationsDao
@@ -99,10 +104,13 @@ abstract class MessagesDatabase : RoomDatabase() {
 
         /** Builds the database exactly as the app opens it. Tests call this directly to get an unshared instance. */
         internal fun build(context: Context, name: String): MessagesDatabase {
+            // The version line needs a disk read; it is skipped on the main thread, where building a database is wrong.
+            val offMain = Looper.myLooper() != Looper.getMainLooper()
+            val fromVersion = if (offMain) DatabaseBackups.fileVersion(context.getDatabasePath(name)) else null
             // Downgrade policy, see MessagesDatabaseRecovery: a file from a newer schema is moved aside (kept as
             // name.v<N>-backup) and this build starts empty; a later build restores what the provider cannot rebuild.
             DatabaseBackups.moveAsideIfNewer(context, name, VERSION)
-            return Room.databaseBuilder(
+            val database = Room.databaseBuilder(
                 context = context,
                 klass = MessagesDatabase::class.java,
                 name = name
@@ -114,8 +122,16 @@ abstract class MessagesDatabase : RoomDatabase() {
                 // moving a newer file aside failed: an empty cache beats crashing on every launch.
                 .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
                 .addMigrations(*ALL_MIGRATIONS)
-                .addCallback(MessagesDatabaseRecovery(context, name))
+                .addCallback(MessagesDatabaseRecovery(context, name, fromVersion))
                 .build()
+            if (fromVersion != null) {
+                Diag.log(
+                    DiagEvent.DatabaseEvent(
+                        DiagDatabaseKind.MESSAGES, DiagDatabaseStage.VERSION, fromVersion, VERSION, true, null,
+                    )
+                )
+            }
+            return database
         }
 
         /** Where a database file written by a newer [version] is kept after a downgrade. */

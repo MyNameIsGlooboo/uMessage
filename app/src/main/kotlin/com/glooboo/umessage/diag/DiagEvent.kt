@@ -30,6 +30,9 @@ sealed class DiagEvent {
         val durationMs: Long,
         val retried: Boolean,
         val lost: Boolean,
+        val error: Class<out Throwable>? = null,
+        val powerSave: Boolean = false,
+        val deviceIdle: Boolean = false,
     ) : DiagEvent()
 
     data class SmsPendingEvent(
@@ -40,6 +43,7 @@ sealed class DiagEvent {
         val sender: SenderTag?,
         val savedRowId: Long,
         val save: DiagSaveOutcome?,
+        val error: Class<out Throwable>? = null,
     ) : DiagEvent()
 
     data class MmsReceivedEvent(
@@ -67,6 +71,7 @@ sealed class DiagEvent {
         val errorCode: Int,
         val error: Class<out Throwable>?,
         val durationMs: Long,
+        val scheduledId: Long = 0L,
     ) : DiagEvent()
 
     data class SendReportEvent(
@@ -76,6 +81,7 @@ sealed class DiagEvent {
         val errorCode: Int,
         val messageId: Long,
         val forward: Boolean,
+        val scheduledId: Long = 0L,
     ) : DiagEvent()
 
     data class StaleOutboxEvent(val kind: DiagMessageKind, val count: Int) : DiagEvent()
@@ -97,9 +103,11 @@ sealed class DiagEvent {
         val mode: NotifyMode,
         val block: DiagNotifyBlock,
         val dnd: Boolean,
-        val appEnabled: Boolean,
-        val permissionGranted: Boolean,
+        val appEnabled: Boolean?,
+        val permissionGranted: Boolean?,
         val importance: Int,
+        val rowId: Long = 0L,
+        val mms: Boolean = false,
     ) : DiagEvent()
 
     data class SpamDecisionEvent(
@@ -113,7 +121,12 @@ sealed class DiagEvent {
         val error: Class<out Throwable>?,
     ) : DiagEvent()
 
-    data class OtpEvent(val found: Boolean, val kind: OtpKind) : DiagEvent()
+    data class OtpEvent(
+        val found: Boolean,
+        val kind: OtpKind,
+        val rowId: Long = 0L,
+        val mms: Boolean = false,
+    ) : DiagEvent()
 
     data class ForwardEvent(
         val stage: DiagForwardStage,
@@ -123,6 +136,7 @@ sealed class DiagEvent {
         val retry: DiagForwardRetry?,
         val attempts: Int,
         val error: Class<out Throwable>?,
+        val forwardLogId: Long = 0L,
     ) : DiagEvent()
 
     data class BackupEvent(
@@ -188,6 +202,7 @@ sealed class DiagEvent {
         val readContacts: Boolean,
         val readPhoneState: Boolean,
         val postNotifications: Boolean,
+        val deviceIdle: Boolean = false,
     ) : DiagEvent()
 }
 
@@ -203,6 +218,8 @@ enum class DiagPendingStage {
     SPAM_FALLBACK,
     SAFETY_ANNOUNCED,
     LOCKED,
+    RETRY_BOOKED,
+    RETRY_FIRED,
 }
 
 enum class DiagMmsStage {
@@ -252,11 +269,20 @@ enum class DiagScheduledStage {
     CANCELLED,
     REMINDER_ARMED,
     REMINDER_FIRED,
+    ALARM_RECEIVED,
 }
 
-enum class DiagScheduledHold { ATTACHMENT_MISSING, MESSAGE_GONE, READ_FAILED, CLAIM_LOST, HELD }
+enum class DiagScheduledHold { ATTACHMENT_MISSING, MESSAGE_GONE, READ_FAILED, CLAIM_FAILED, CLAIM_LOST, HELD }
 
-enum class DiagScheduledReason { SECURITY_EXCEPTION, REPEAT, BOOT, TIME_CHANGED, PERMISSION_CHANGED, INEXACT }
+enum class DiagScheduledReason {
+    SECURITY_EXCEPTION,
+    REPEAT,
+    BOOT,
+    TIME_CHANGED,
+    PERMISSION_CHANGED,
+    INEXACT,
+    PACKAGE_REPLACED,
+}
 
 enum class DiagChannelKind { DEFAULT, SILENT, CODE, SIM, CHAT, CUSTOM }
 

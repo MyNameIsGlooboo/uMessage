@@ -26,6 +26,7 @@ enum class SettingsTarget(private val page: SettingsPage? = null) {
     SPAM_RULES,
     BLOCKED_NUMBERS,
     DECISION_LOG,
+    DIAGNOSTICS,
 
     /** The Forwarding screen with the forward rules. */
     FORWARD_RULES,
@@ -45,6 +46,7 @@ enum class SettingsTarget(private val page: SettingsPage? = null) {
             SPAM_RULES -> actions.onOpenRules()
             BLOCKED_NUMBERS -> actions.onOpenBlockedNumbers()
             DECISION_LOG -> actions.onOpenDecisionLog()
+            DIAGNOSTICS -> actions.onOpenDiagnostics()
             FORWARD_RULES -> actions.onOpenForwardRules()
             LANGUAGE -> actions.onLanguage()
             DEFAULT_SIM -> actions.onChooseDefaultSim()

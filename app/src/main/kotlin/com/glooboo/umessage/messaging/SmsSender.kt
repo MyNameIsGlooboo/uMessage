@@ -22,6 +22,7 @@ class SmsSender(val app: Application) {
     fun sendMessage(
         subId: Int, destination: String, body: String, serviceCenter: String?,
         requireDeliveryReport: Boolean, messageUri: Uri, forwardLogId: Long? = null, groupRowUri: Uri? = null,
+        scheduledId: Long = 0L,
     ) {
         var dest = destination
         require(body.isNotEmpty()) { "SmsSender: empty text message" }
@@ -41,7 +42,8 @@ class SmsSender(val app: Application) {
         }
         // Actually send the sms
         sendInternal(
-            subId, dest, messages, serviceCenter, requireDeliveryReport, messageUri, forwardLogId, groupRowUri
+            subId, dest, messages, serviceCenter, requireDeliveryReport, messageUri, forwardLogId, groupRowUri,
+            scheduledId,
         )
     }
 
@@ -50,6 +52,7 @@ class SmsSender(val app: Application) {
         subId: Int, dest: String,
         messages: ArrayList<String>, serviceCenter: String?,
         requireDeliveryReport: Boolean, messageUri: Uri, forwardLogId: Long?, groupRowUri: Uri?,
+        scheduledId: Long,
     ) {
         val smsManager = getSmsManager(app, subId)
         val messageCount = messages.size
@@ -69,7 +72,7 @@ class SmsSender(val app: Application) {
                     PendingIntent.getBroadcast(
                         app,
                         partId,
-                        getDeliveredStatusIntent(messageUri, subId),
+                        getDeliveredStatusIntent(messageUri, subId, scheduledId),
                         flags
                     )
                 )
@@ -80,7 +83,7 @@ class SmsSender(val app: Application) {
                 PendingIntent.getBroadcast(
                     app,
                     partId,
-                    getSendStatusIntent(messageUri, subId, messageCount, forwardLogId, groupRowUri),
+                    getSendStatusIntent(messageUri, subId, messageCount, forwardLogId, groupRowUri, scheduledId),
                     flags
                 )
             )
@@ -110,6 +113,7 @@ class SmsSender(val app: Application) {
 
     private fun getSendStatusIntent(
         requestUri: Uri, subId: Int, partCount: Int, forwardLogId: Long?, groupRowUri: Uri?,
+        scheduledId: Long,
     ): Intent {
         val intent = Intent(SendStatusReceiver.SMS_SENT_ACTION, requestUri, app, SmsStatusSentReceiver::class.java)
         intent.putExtra(SendStatusReceiver.EXTRA_SUB_ID, subId)
@@ -119,12 +123,14 @@ class SmsSender(val app: Application) {
         if (forwardLogId != null) intent.putExtra(SmsStatusSentReceiver.EXTRA_FORWARD_LOG_ID, forwardLogId)
         // A text sent as separate copies to a group: the group's summary row, which must fail with a copy.
         if (groupRowUri != null) intent.putExtra(SmsStatusSentReceiver.EXTRA_GROUP_ROW_URI, groupRowUri.toString())
+        if (scheduledId > 0L) intent.putExtra(SendStatusReceiver.EXTRA_SCHEDULED_ID, scheduledId)
         return intent
     }
 
-    private fun getDeliveredStatusIntent(requestUri: Uri, subId: Int): Intent {
+    private fun getDeliveredStatusIntent(requestUri: Uri, subId: Int, scheduledId: Long): Intent {
         val intent = Intent(SendStatusReceiver.SMS_DELIVERED_ACTION, requestUri, app, SmsStatusDeliveredReceiver::class.java)
         intent.putExtra(SendStatusReceiver.EXTRA_SUB_ID, subId)
+        if (scheduledId > 0L) intent.putExtra(SendStatusReceiver.EXTRA_SCHEDULED_ID, scheduledId)
         return intent
     }
 

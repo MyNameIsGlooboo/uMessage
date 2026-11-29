@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import androidx.core.content.edit
 import com.glooboo.umessage.helpers.HiddenChatsSession
+import com.glooboo.umessage.ui.diag.DiagnosticsActivity
 import com.glooboo.umessage.ui.log.DecisionLogActivity
 import com.glooboo.umessage.ui.spam.BlockedMessagesActivity
 import com.glooboo.umessage.ui.spam.BlockedThreadActivity
@@ -51,7 +52,8 @@ enum class LockScope(val key: String) {
 
         /** The screens that show blocked messages. */
         fun isBlockedScreen(activity: Activity): Boolean =
-            activity is BlockedMessagesActivity || activity is BlockedThreadActivity || activity is DecisionLogActivity
+            activity is BlockedMessagesActivity || activity is BlockedThreadActivity ||
+                activity is DecisionLogActivity || activity is DiagnosticsActivity
 
         /** True when the app lock is on and covers only chosen parts: the Blocked tab is behind it, the rest is not. */
         fun blockedLocked(context: Context): Boolean =

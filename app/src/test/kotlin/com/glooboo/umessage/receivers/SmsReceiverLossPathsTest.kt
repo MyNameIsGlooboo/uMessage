@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.glooboo.umessage.diag.Diag
 import com.glooboo.umessage.spam.DecisionReason
 import com.glooboo.umessage.spam.FilterDecision
 import com.glooboo.umessage.spam.UMessage
@@ -16,7 +17,9 @@ import com.glooboo.umessage.testing.joinAppBackgroundThreads
 import com.google.common.truth.Truth.assertThat
 import org.junit.After
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
 /**
@@ -26,12 +29,16 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class SmsReceiverLossPathsTest {
 
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private lateinit var telephony: FakeTelephonyProvider
     private lateinit var spamDb: SpamDatabase
 
     @Before
     fun setUp() {
+        Diag.installForTest(folder.newFolder())
         telephony = FakeTelephonyProvider.install()
         spamDb = SpamTestWiring.freshSpamDatabase(context)
         SpamTestWiring.resetPendingLeases()
@@ -50,7 +57,7 @@ class SmsReceiverLossPathsTest {
     private fun inbox() = telephony.smsRows().map { it["body"] }
     private fun logReasons() = UMessage.log(context).entries().map { it.reason }
     private fun garbagePduIntent() = SmsPdus.deliverIntent(byteArrayOf(1, 2, 3))
-    private fun goodIntent(body: String) = SmsPdus.deliverIntent(SmsPdus.deliverPdu("+15551234567", body))
+    private fun goodIntent(body: String) = SmsPdus.deliverIntent(SmsPdus.deliverPdu("+15550001234", body))
 
     @Test
     fun anUnparsablePdu_isLoggedAndStoresNothing() {
@@ -80,6 +87,39 @@ class SmsReceiverLossPathsTest {
         assertThat(inbox()).isEmpty()
         assertThat(logReasons()).contains("LOST")
     }
+
+    @Test
+    fun aLastDirectSaveLogsSavedWithTheReturnedRowId() {
+        spamDb.close()
+
+        SmsReceiver().handle(context, goodIntent("Your code is 4821"))
+
+        val receipt = lines("SMS_RECEIVED").single()
+        assertThat(field(receipt, "save")).isEqualTo("SAVED")
+        assertThat(field(receipt, "savedRowId")).isEqualTo(telephony.smsRows().single()["_id"].toString())
+    }
+
+    @Test
+    fun aQueuedRetryLogsItsErrorThenTheAlarmBookedAndFired() {
+        telephony.failInserts = true
+
+        SmsReceiver().handle(context, goodIntent("Your code is 4821"))
+
+        val receipt = lines("SMS_RECEIVED").single()
+        assertThat(field(receipt, "save")).isEqualTo("QUEUED")
+        assertThat(field(receipt, "error")).isNotNull()
+        assertThat(lines("SMS_PENDING").any { field(it, "stage") == "RETRY_BOOKED" }).isTrue()
+
+        PendingSmsRetry.run(context, 0)
+
+        assertThat(lines("SMS_PENDING").any { field(it, "stage") == "RETRY_FIRED" }).isTrue()
+    }
+
+    private fun lines(event: String): List<String> =
+        Diag.report().lines().filter { it.split(' ').getOrNull(1) == event }
+
+    private fun field(line: String, key: String): String? =
+        line.split(' ').firstOrNull { it.startsWith("$key=") }?.substringAfter('=')
 
     @Test
     fun aFailedQueueWrite_stillDeliversTheMessageToTheInboxOnce() {

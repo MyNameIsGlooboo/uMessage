@@ -21,6 +21,11 @@ import com.glooboo.umessage.R
 import com.glooboo.umessage.backup.DriveHandoff
 import com.glooboo.umessage.backup.SafeOutput
 import com.glooboo.umessage.activities.SettingsActivity
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagBackupKind
+import com.glooboo.umessage.diag.DiagBackupStage
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.SlowOp
 import com.glooboo.umessage.export.ExportScope
 import com.glooboo.umessage.extensions.getConversationIds
 import com.glooboo.umessage.extensions.getNameFromAddress
@@ -35,6 +40,7 @@ import com.glooboo.umessage.models.ExportSummary
 import com.glooboo.umessage.models.ImportSummary
 import java.io.File
 import kotlin.concurrent.thread
+import kotlin.math.roundToInt
 
 /**
  * Runs a backup or restore as a foreground service, so it keeps going when the user leaves the app, with its
@@ -43,10 +49,14 @@ import kotlin.concurrent.thread
  */
 class BackupService : Service() {
 
+    /** The run the timeout belongs to; set by the worker and cleared when it ends. */
+    @Volatile private var runningKind: Kind? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_CANCEL) {
+            logCancel()
             BackupJob.requestCancel()
             if (!BackupJob.isRunning) stopSelf(startId)
             return START_NOT_STICKY
@@ -87,13 +97,20 @@ class BackupService : Service() {
             driveMime = intent.getStringExtra(EXTRA_DRIVE_MIME),
         )
         thread(name = "backup-$kind") {
+            runningKind = kind
+            Diag.log(DiagEvent.BackupEvent(backupKind(kind), DiagBackupStage.STARTED, 0, 0, null))
+            var importThrew = false
             val result = try {
-                if (kind == Kind.IMPORT) {
-                    runImport(uri, sms, mms, password)
-                } else {
-                    runExport(uri, sms, mms, export, password.takeIf { export.withPassword })
-                }
+                Diag.timed(SlowOp.BACKUP) {
+                    if (kind == Kind.IMPORT) {
+                        runImport(uri, sms, mms, password)
+                    } else {
+                        runExport(uri, sms, mms, export, password.takeIf { export.withPassword })
+                    }
+                }.also { logOutcome(kind, it) }
             } catch (e: Throwable) { // OutOfMemoryError included: report it instead of dying silently
+                if (kind == Kind.IMPORT) importThrew = true
+                Diag.log(DiagEvent.BackupEvent(backupKind(kind), DiagBackupStage.FAILED, 0, 0, null), e)
                 if (kind == Kind.IMPORT) {
                     BackupJob.State.ImportDone(ImportSummary().apply { invalidFile = true; addReason(e.toString()) })
                 } else {
@@ -101,12 +118,29 @@ class BackupService : Service() {
                     BackupJob.State.ExportDone(ExportSummary(), e.toString())
                 }
             }
+            val imported = (result as? BackupJob.State.ImportDone)?.summary
+            if (importMovedStore(kind, imported, importThrew)) {
+                // Rows the restore put in the store have no saved-receipt line: the audit starts after them.
+                Diag.markAuditBoundary()
+            }
             BackupJob.finish(this, result)
             postResult(result, export)
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
+            runningKind = null
         }
         return START_NOT_STICKY
+    }
+
+    /**
+     * An import the receipt audit must start after: it added rows, or it was cancelled or threw part way and may have
+     * added some. A file that could not be read at all changed nothing.
+     */
+    private fun importMovedStore(kind: Kind, imported: ImportSummary?, threw: Boolean): Boolean {
+        if (kind != Kind.IMPORT) return false
+        if (threw) return true
+        if (imported == null) return false
+        return imported.cancelled || imported.added > 0
     }
 
     /**
@@ -115,6 +149,7 @@ class BackupService : Service() {
      * the worker report the partial result when it ends.
      */
     override fun onTimeout(startId: Int, fgsType: Int) {
+        Diag.log(DiagEvent.BackupEvent(backupKind(runningKind ?: Kind.EXPORT), DiagBackupStage.TIMEOUT, 0, 0, null))
         BackupJob.requestCancel()
         postTimeout()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
@@ -166,7 +201,10 @@ class BackupService : Service() {
                 progress = { entries, bytes ->
                     val fraction = if (size > 0) bytes.toFloat() / size else null
                     BackupJob.update(Kind.IMPORT, entries, fraction)
-                    if (ticker.due()) notifyProgress(Kind.IMPORT, entries, fraction)
+                    if (ticker.due()) {
+                        notifyProgress(Kind.IMPORT, entries, fraction)
+                        logProgress(DiagBackupKind.MESSAGES_IMPORT, entries, fraction)
+                    }
                 },
                 isCancelled = { BackupJob.cancelRequested },
             )
@@ -231,7 +269,10 @@ class BackupService : Service() {
                     progress = { messages, done, total ->
                         val fraction = if (total > 0) done.toFloat() / total else null
                         BackupJob.update(Kind.EXPORT, messages, fraction)
-                        if (ticker.due()) notifyProgress(Kind.EXPORT, messages, fraction)
+                        if (ticker.due()) {
+                            notifyProgress(Kind.EXPORT, messages, fraction)
+                            logProgress(DiagBackupKind.MESSAGES_EXPORT, messages, fraction)
+                        }
                     },
                     isCancelled = { BackupJob.cancelRequested },
                     conversationIds = ids,
@@ -262,6 +303,47 @@ class BackupService : Service() {
     /** The saved contact name of [address], or null when there is none or contacts cannot be read. */
     private fun savedName(address: String): String? =
         runCatching { getNameFromAddress(address, null) }.getOrNull()?.takeIf { it != address }
+
+    /** Message export and import are the kinds this service runs; settings backups log in SettingsBackup. */
+    private fun backupKind(kind: Kind): DiagBackupKind =
+        if (kind == Kind.IMPORT) DiagBackupKind.MESSAGES_IMPORT else DiagBackupKind.MESSAGES_EXPORT
+
+    private fun logProgress(kind: DiagBackupKind, count: Int, fraction: Float?) {
+        runCatching {
+            val total = if (fraction != null && fraction > 0f) (count / fraction).roundToInt() else 0
+            Diag.log(DiagEvent.BackupEvent(kind, DiagBackupStage.PROGRESS, count, total, null))
+        }
+    }
+
+    private fun logOutcome(kind: Kind, result: BackupJob.State) {
+        val backup = backupKind(kind)
+        when (result) {
+            is BackupJob.State.ImportDone -> {
+                val summary = result.summary
+                val stage = when {
+                    summary.cancelled -> DiagBackupStage.CANCELLED
+                    summary.invalidFile || summary.wrongPassword -> DiagBackupStage.FAILED
+                    else -> DiagBackupStage.DONE
+                }
+                Diag.log(DiagEvent.BackupEvent(backup, stage, summary.added, summary.entriesRead, null))
+            }
+            is BackupJob.State.ExportDone -> {
+                val summary = result.summary
+                val stage = when {
+                    summary.cancelled -> DiagBackupStage.CANCELLED
+                    result.error != null || summary.total == 0 -> DiagBackupStage.FAILED
+                    else -> DiagBackupStage.DONE
+                }
+                Diag.log(DiagEvent.BackupEvent(backup, stage, summary.total, summary.total, null))
+            }
+            else -> Unit
+        }
+    }
+
+    private fun logCancel() {
+        val kind = (BackupJob.state.value as? BackupJob.State.Running)?.kind
+        Diag.log(DiagEvent.BackupEvent(backupKind(kind ?: Kind.EXPORT), DiagBackupStage.CANCELLED, 0, 0, null))
+    }
 
     private fun fileSize(uri: Uri): Long = try {
         contentResolver.query(uri, arrayOf(OpenableColumns.SIZE), null, null, null)?.use {

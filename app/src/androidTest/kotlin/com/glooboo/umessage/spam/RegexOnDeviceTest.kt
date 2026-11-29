@@ -24,6 +24,7 @@ class RegexOnDeviceTest {
     /** Classes that compile a Regex or Pattern; `RegexHoldersGuardTest` (JVM) fails when one is missing here. */
     private val regexHolders = listOf(
         "com.glooboo.umessage.databases.DatabaseBackups",
+        "com.glooboo.umessage.diag.DiagFormatter",
         "com.glooboo.umessage.export.ConversationFileFormat",
         "com.glooboo.umessage.export.ExportFileName",
         "com.glooboo.umessage.extensions.DialIntentKt",

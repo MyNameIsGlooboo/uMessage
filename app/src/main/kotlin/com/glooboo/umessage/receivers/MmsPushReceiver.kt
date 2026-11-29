@@ -6,6 +6,10 @@ import android.content.Intent
 import android.telephony.SubscriptionManager
 import com.android.mms.transaction.PushReceiver
 import org.fossify.commons.helpers.ensureBackgroundThread
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagMmsStage
+import com.glooboo.umessage.diag.DiagSpamSource
 import com.glooboo.umessage.messaging.MmsDownloadFailure
 import com.glooboo.umessage.spam.mms.IncomingMms
 import com.glooboo.umessage.spam.mms.MmsDecisions
@@ -38,6 +42,7 @@ class MmsPushReceiver : BroadcastReceiver() {
     internal var roaming: (Context, Int) -> Boolean = ::isRoamingOn
 
     override fun onReceive(context: Context, intent: Intent) {
+        val started = System.currentTimeMillis()
         val pending = goAsync()
         val appContext = context.applicationContext
         try {
@@ -47,20 +52,34 @@ class MmsPushReceiver : BroadcastReceiver() {
                     // E-4: notices left without a chat by a reboot, a force stop or a lost result are placed.
                     runCatching { sweep(appContext) }
                 } finally {
+                    runCatching { logFinished(intent, started) }
                     runCatching { pending.finish() }
                 }
             }
         } catch (t: Throwable) {
             // Could not even start the worker: fall back to the stock behaviour right now.
             delegate(appContext, intent)
+            runCatching { logFinished(intent, started) }
             runCatching { pending.finish() }
         }
+    }
+
+    /** One diagnostic line when the push is done; the time is a number, never the push's data. */
+    private fun logFinished(intent: Intent, started: Long) {
+        Diag.log(
+            mmsDiagEvent(
+                DiagMmsStage.FINISHED,
+                subscriptionId = intent.receivingSubscriptionId(),
+                durationMs = System.currentTimeMillis() - started,
+            )
+        )
     }
 
     internal fun process(context: Context, intent: Intent) {
         var subscriptionId = SubscriptionManager.INVALID_SUBSCRIPTION_ID
         val action = try {
             subscriptionId = intent.receivingSubscriptionId()
+            Diag.log(mmsDiagEvent(DiagMmsStage.PUSH, subscriptionId = subscriptionId))
             MmsPushGate.decide(
                 pushData = intent.getByteArrayExtra(EXTRA_DATA),
                 subscriptionId = subscriptionId,
@@ -75,6 +94,22 @@ class MmsPushReceiver : BroadcastReceiver() {
             MmsPushAction.Deliver("gate error")
         }
 
+        if (action is MmsPushAction.Block) {
+            Diag.log(
+                DiagEvent.SpamDecisionEvent(
+                    allowed = false,
+                    reason = action.decision.reason,
+                    ruleId = action.decision.ruleId,
+                    ruleType = null,
+                    group = null,
+                    source = DiagSpamSource.MMS_PUSH,
+                    failOpen = false,
+                    error = null,
+                )
+            )
+        } else if (action is MmsPushAction.Deliver && action.reason == "filter failed") {
+            Diag.log(mmsDiagEvent(DiagMmsStage.FAIL_OPEN, subscriptionId = subscriptionId, failOpen = true))
+        }
         val spam = if (action is MmsPushAction.Block) spamNotice(context, action, subscriptionId) else null
         // The download result must wake the app even if it is frozen meanwhile (H8): that is [MmsPushDownload].
         // Whatever it does not take (reports, bad data, a failure before the push is saved) goes to the library,

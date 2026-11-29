@@ -4,10 +4,16 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.telephony.SubscriptionManager
 import kotlinx.coroutines.runBlocking
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
+import com.glooboo.umessage.diag.DiagSpamSource
+import com.glooboo.umessage.diag.SlowOp
 import com.glooboo.umessage.helpers.W3aPrefs
+import com.glooboo.umessage.spam.AllowGroup
 import com.glooboo.umessage.spam.ForwardRepository
 import com.glooboo.umessage.spam.data.DefaultForwardRepository
 import com.glooboo.umessage.spam.BlockedMessage
+import com.glooboo.umessage.spam.DecisionReason
 import com.glooboo.umessage.spam.DecisionRuleText
 import com.glooboo.umessage.spam.FilterDecision
 import com.glooboo.umessage.spam.IncomingMessage
@@ -123,9 +129,25 @@ object SpamEngine {
             val app = context.applicationContext
             val filter = UMessage.filter(app) as? DefaultSpamFilter ?: return null
             val repo = UMessage.repository(app) as? DefaultSpamRepository ?: return null
-            filter.senderJudge.judge(message) { address, fact -> repo.writeSenderFact(address, fact) }
+            Diag.timed(SlowOp.FILTER) {
+                filter.senderJudge.judge(message) { address, fact -> repo.writeSenderFact(address, fact) }
+            }
         } catch (t: Throwable) {
-            if (writeLog) record(context, message, "ERROR", t.javaClass.simpleName, where)
+            if (writeLog) {
+                record(context, message, "ERROR", t.javaClass.simpleName, where)
+                logDecision(
+                    DiagEvent.SpamDecisionEvent(
+                        allowed = true,
+                        reason = DecisionReason.FACT_FAILED,
+                        ruleId = null,
+                        ruleType = null,
+                        group = null,
+                        source = spamSource(where),
+                        failOpen = true,
+                        error = t.javaClass,
+                    )
+                )
+            }
             return null
         }
         if (writeLog) {
@@ -138,6 +160,18 @@ object SpamEngine {
             record(
                 context, message, if (decision is FilterDecision.Block) "BLOCK" else "ALLOW", decision.reason.name,
                 where, ruleId, ruleId?.let { ruleLabelOf(context, it) }.orEmpty(),
+            )
+            logDecision(
+                DiagEvent.SpamDecisionEvent(
+                    allowed = decision !is FilterDecision.Block,
+                    reason = decision.reason,
+                    ruleId = ruleId,
+                    ruleType = null,
+                    group = if (judgement.fact == SenderFact.JoinCodeGroup) AllowGroup.CODE else null,
+                    source = spamSource(where),
+                    failOpen = judgement.failOpen,
+                    error = null,
+                )
             )
         }
         return judgement
@@ -230,6 +264,20 @@ object SpamEngine {
             )
         } catch (_: Throwable) {
         }
+    }
+
+    /** The diagnostic decision line: no sender, no rule label. Never throws. */
+    private fun logDecision(event: DiagEvent.SpamDecisionEvent) {
+        runCatching { if (Diag.isEnabled()) Diag.log(event) }
+    }
+
+    /** The fixed code [source] names, for the diagnostic line ([judge] gets a string, never a free name). */
+    private fun spamSource(source: String): DiagSpamSource = when (source) {
+        "SMS" -> DiagSpamSource.SMS
+        "PENDING_REPLAY" -> DiagSpamSource.STORE
+        "MMS_CONTENT" -> DiagSpamSource.MMS_CONTENT
+        "MMS_PUSH" -> DiagSpamSource.MMS_PUSH
+        else -> DiagSpamSource.OTHER
     }
 
     /**
