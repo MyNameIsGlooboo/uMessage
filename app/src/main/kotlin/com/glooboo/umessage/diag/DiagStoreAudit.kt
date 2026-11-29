@@ -2,6 +2,7 @@
 
 package com.glooboo.umessage.diag
 
+import com.glooboo.umessage.ui.onboarding.OnboardingActivity
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -93,7 +94,7 @@ internal object DiagReceiptAudit {
         if (until < since) emptyList() else rows.filter { it.id !in savedIds && it.date in since..until }
 
     private fun isDefaultSmsApp(context: Context): Boolean =
-        runCatching { Telephony.Sms.getDefaultSmsPackage(context) == context.packageName }.getOrDefault(false)
+        runCatching { OnboardingActivity.isDefaultSmsApp(context) }.getOrDefault(false)
 
     private fun granted(context: Context, permission: String): Boolean = runCatching {
         ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED

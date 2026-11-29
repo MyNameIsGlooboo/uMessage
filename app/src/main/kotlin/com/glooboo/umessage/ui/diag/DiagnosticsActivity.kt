@@ -1,5 +1,7 @@
 package com.glooboo.umessage.ui.diag
 
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -124,6 +126,9 @@ private fun DiagnosticsRoute(onBack: () -> Unit, saveModel: DiagnosticsViewModel
         withContext(Dispatchers.IO) { DiagReportShare.deleteOldReports(context) }
         reload()
     }
+
+    // Lines arrive while the app is away: the screen, Share and Save must not keep an old snapshot.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { scope.launch { reload() } }
 
     val saveDocument = rememberLauncherForActivityResult(CreateExportDocument()) { uri ->
         val text = saveModel.takeSaveText()
@@ -292,8 +297,9 @@ private fun DiagnosticsScreen(
                         itemsIndexed(lines) { _, line ->
                             Text(
                                 text = line,
-                                // Report lines are machine text: left to right in every UI language.
-                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                                // Left to right, but an attached Persian message keeps its own direction.
+                                style = MaterialTheme.typography.bodySmall
+                                    .copy(textDirection = TextDirection.ContentOrLtr),
                                 textAlign = TextAlign.Left,
                                 fontFamily = FontFamily.Monospace,
                                 modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),

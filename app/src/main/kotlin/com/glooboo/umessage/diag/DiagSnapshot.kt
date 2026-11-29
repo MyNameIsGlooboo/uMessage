@@ -2,6 +2,7 @@
 
 package com.glooboo.umessage.diag
 
+import com.glooboo.umessage.ui.onboarding.OnboardingActivity
 import android.Manifest
 import android.app.ActivityManager
 import android.app.AlarmManager
@@ -10,7 +11,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.PowerManager
-import android.provider.Telephony
 import androidx.core.app.AlarmManagerCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -70,7 +70,7 @@ object DiagSnapshot {
                 NotificationManagerCompat.from(context).areNotificationsEnabled()
             }.getOrDefault(false),
             defaultSmsApp = runCatching {
-                Telephony.Sms.getDefaultSmsPackage(context) == context.packageName
+                OnboardingActivity.isDefaultSmsApp(context)
             }.getOrDefault(false),
             readSms = granted(context, Manifest.permission.READ_SMS),
             receiveSms = granted(context, Manifest.permission.RECEIVE_SMS),
