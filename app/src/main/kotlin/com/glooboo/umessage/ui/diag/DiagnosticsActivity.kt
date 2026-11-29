@@ -35,6 +35,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.glooboo.umessage.R
@@ -290,9 +292,11 @@ private fun DiagnosticsScreen(
                         itemsIndexed(lines) { _, line ->
                             Text(
                                 text = line,
-                                style = MaterialTheme.typography.bodySmall,
+                                // Report lines are machine text: left to right in every UI language.
+                                style = MaterialTheme.typography.bodySmall.copy(textDirection = TextDirection.Ltr),
+                                textAlign = TextAlign.Left,
                                 fontFamily = FontFamily.Monospace,
-                                modifier = Modifier.padding(vertical = 2.dp),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
                             )
                         }
                     }
