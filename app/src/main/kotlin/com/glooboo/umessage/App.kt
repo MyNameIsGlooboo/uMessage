@@ -26,6 +26,8 @@ import org.fossify.commons.helpers.REQUEST_APP_UNLOCK
 import kotlinx.coroutines.runBlocking
 import org.fossify.commons.helpers.ensureBackgroundThread
 import com.glooboo.umessage.activities.CopyCodeActivity
+import com.glooboo.umessage.diag.Diag
+import com.glooboo.umessage.diag.DiagEvent
 import com.glooboo.umessage.activities.MainActivity
 import com.glooboo.umessage.activities.SplashActivity
 import com.glooboo.umessage.export.ExportTempFolder
@@ -69,6 +71,7 @@ class App : FossifyApp() {
     override fun attachBaseContext(base: Context) = super.attachBaseContext(AppLocale.wrap(base))
 
     override fun onCreate() {
+        Diag.install(this)
         super.onCreate()
         registerActivityLifecycleCallbacks(AppLocale.RecreateOnChange)
         SpamEngine.install()
@@ -92,6 +95,7 @@ class App : FossifyApp() {
     @VisibleForTesting
     internal fun startupSteps(startedAt: Long): List<Pair<String, () -> Unit>> = listOf(
         step("replay queued texts") { PendingSmsQueue.replay(this) },
+        step("diagnostics") { Diag.startupWork(this) },
         step("cache clean-up") { CacheCleanup.run(this) },
         step("export files") { runCatching { ExportTempFolder.wipe(this, before = startedAt) } },
         step("scheduled attachments") { tidyScheduledAttachments() },
@@ -214,11 +218,12 @@ class App : FossifyApp() {
          */
         @Suppress("TooGenericExceptionCaught") // Any exception of a step must not stop the steps after it.
         internal fun runStartupSteps(steps: List<Pair<String, () -> Unit>>) {
-            for ((name, run) in steps) {
+            steps.forEachIndexed { index, (name, run) ->
                 try {
                     run()
                 } catch (e: Exception) {
                     failedSteps += name
+                    Diag.log(DiagEvent.StepFailedEvent(index, null), e)
                     Log.w(TAG, "Start-up step $name failed: ${e.javaClass.simpleName}")
                 }
             }
