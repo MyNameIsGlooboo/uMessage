@@ -1,0 +1,4 @@
+• New: Diagnostics (Settings > About), a log on your phone that helps find why something went wrong
+• It holds no message text, numbers or names unless you add a message yourself
+• Nothing is sent: you choose whether to share or save it. You can turn it off or clear it
+• In a chat, "Add to report" attaches one chosen message, with digits hidden by default

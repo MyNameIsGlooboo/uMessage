@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-11-30
+### Added
+- Diagnostics (Settings > About): a log kept on the phone of what the app did and why (receiving, sending, scheduled messages, notifications, spam decisions, forwarding, backups, crashes). It holds no message text, numbers or names. Nothing is sent: you can view, share, save, turn off or clear it
+- "Add to report" in a chat: attach one message you choose to the report, with digits hidden unless you choose to show them
+### Changed
+- The privacy policy now describes the diagnostic log
+
 ## [1.0.0] - 2026-11-29
 First public release.
 ### Fixed
