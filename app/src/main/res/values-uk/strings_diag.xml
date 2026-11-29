@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Діагностика</string>
+    <string name="diag_settings_row_summary">Локальний журнал дій і звіт</string>
+    <string name="sks_diagnostics">діагностика журнал звіт збій дії експорт поділитися помилка підтримка усунення несправностей</string>
+    <string name="diag_more_options">Інші дії</string>
+    <string name="diag_logging_title">Вести журнал діагностики</string>
+    <string name="diag_logging_on">Останні дії зберігаються на цьому телефоні протягом 7 днів, обсягом до 1 МБ. Ці дані нікуди не надсилаються, доки ви самі ними не поділитеся.</string>
+    <string name="diag_logging_off">Нові дії не записуються. Збережені записи залишаються, доки ви їх не очистите або не мине термін зберігання.</string>
+    <string name="diag_remove_attachment">Видалити додане повідомлення</string>
+    <string name="diag_remove_attachment_summary">Повідомлення, яке ви додали до звіту, буде видалено.</string>
+    <string name="diag_report_heading">Звіт</string>
+    <string name="diag_clear">Очистити журнал</string>
+    <string name="diag_clear_title">Очистити журнал діагностики?</string>
+    <string name="diag_clear_message">Усі збережені записи й додане повідомлення буде видалено. Налаштування та повідомлення залишаться без змін.</string>
+    <string name="diag_clear_action">Очистити</string>
+    <string name="diag_report_empty">Записів ще немає.</string>
+    <string name="diag_share">Поділитися звітом</string>
+    <string name="diag_save">Зберегти звіт</string>
+    <string name="diag_share_subject">Діагностичний звіт uMessage</string>
+    <string name="diag_share_chooser">Поділитися діагностичним звітом</string>
+    <string name="diag_share_failed">Не вдалося поділитися звітом</string>
+    <string name="diag_save_failed">Не вдалося зберегти звіт</string>
+    <string name="diag_saved">Звіт збережено</string>
+    <string name="diag_cleared">Журнал очищено</string>
+    <string name="diag_clear_failed">Не вдалося очистити журнал</string>
+    <string name="diag_attachment_removed">Додане повідомлення видалено</string>
+    <string name="diag_attachment_remove_failed">Не вдалося видалити додане повідомлення</string>
+    <string name="diag_toggle_failed">Не вдалося змінити налаштування запису в журнал</string>
+</resources>

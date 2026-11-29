@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Zum Bericht hinzufügen</string>
+    <string name="diag_attach_title">Diese Nachricht anhängen</string>
+    <string name="diag_attach_preview_label">Genau das wird gespeichert:</string>
+    <string name="diag_attach_show_digits">Ziffern anzeigen</string>
+    <string name="diag_attach_warning">Namen, Links, E-Mail-Adressen und ausgeschriebene Zahlen werden nicht maskiert. Der Absender wird nicht hinzugefügt, kann aber im Text genannt werden.</string>
+    <string name="diag_attach_add">Hinzufügen</string>
+    <string name="diag_attach_replace_title">Angehängte Nachricht ersetzen?</string>
+    <string name="diag_attach_replace_message">Die bereits angehängte Nachricht wird aus dem Bericht entfernt und durch diese ersetzt.</string>
+    <string name="diag_attach_replace_confirm">Ersetzen</string>
+    <string name="diag_attach_added">Nachricht zum Diagnosebericht hinzugefügt</string>
+    <string name="diag_attach_add_failed">Nachricht konnte nicht zum Bericht hinzugefügt werden</string>
+</resources>

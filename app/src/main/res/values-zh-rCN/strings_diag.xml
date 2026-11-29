@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">诊断</string>
+    <string name="diag_settings_row_summary">本地活动日志和报告</string>
+    <string name="sks_diagnostics">诊断 日志 报告 崩溃 活动 导出 分享 错误 支持 故障排查</string>
+    <string name="diag_more_options">更多选项</string>
+    <string name="diag_logging_title">保留诊断日志</string>
+    <string name="diag_logging_on">近期活动会在本机保留7天，最多占用1MB。只有在你主动分享时才会发送。</string>
+    <string name="diag_logging_off">不再记录新活动。已有记录会保留到你清除或记录到期为止。</string>
+    <string name="diag_remove_attachment">移除附加的消息</string>
+    <string name="diag_remove_attachment_summary">你为报告附加的消息会被删除。</string>
+    <string name="diag_report_heading">报告</string>
+    <string name="diag_clear">清除日志</string>
+    <string name="diag_clear_title">清除诊断日志？</string>
+    <string name="diag_clear_message">所有保留的记录和附加的消息都会被移除。设置和消息保持不变。</string>
+    <string name="diag_clear_action">清除</string>
+    <string name="diag_report_empty">暂无记录</string>
+    <string name="diag_share">分享报告</string>
+    <string name="diag_save">保存报告</string>
+    <string name="diag_share_subject">uMessage诊断报告</string>
+    <string name="diag_share_chooser">分享诊断报告</string>
+    <string name="diag_share_failed">无法分享报告</string>
+    <string name="diag_save_failed">无法保存报告</string>
+    <string name="diag_saved">报告已保存</string>
+    <string name="diag_cleared">日志已清除</string>
+    <string name="diag_clear_failed">无法清除日志</string>
+    <string name="diag_attachment_removed">已移除附加的消息</string>
+    <string name="diag_attachment_remove_failed">无法移除附加的消息</string>
+    <string name="diag_toggle_failed">无法更改日志记录开关</string>
+</resources>

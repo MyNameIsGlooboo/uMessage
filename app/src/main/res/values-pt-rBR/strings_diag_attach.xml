@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Adicione ao relatório</string>
+    <string name="diag_attach_title">Anexe esta mensagem</string>
+    <string name="diag_attach_preview_label">Exatamente o que será salvo:</string>
+    <string name="diag_attach_show_digits">Mostre os dígitos</string>
+    <string name="diag_attach_warning">Nomes, links, endereços de e-mail e números por extenso não são ocultados. O remetente não é adicionado, mas o texto pode mencionar seu nome.</string>
+    <string name="diag_attach_add">Adicione</string>
+    <string name="diag_attach_replace_title">Substituir a mensagem anexada?</string>
+    <string name="diag_attach_replace_message">A mensagem já anexada ao relatório será removida e esta ficará no lugar.</string>
+    <string name="diag_attach_replace_confirm">Substitua</string>
+    <string name="diag_attach_added">Mensagem adicionada ao relatório de diagnóstico</string>
+    <string name="diag_attach_add_failed">Não foi possível adicionar a mensagem ao relatório</string>
+</resources>

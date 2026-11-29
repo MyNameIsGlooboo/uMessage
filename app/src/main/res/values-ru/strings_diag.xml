@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Диагностика</string>
+    <string name="diag_settings_row_summary">Локальный журнал действий и отчет</string>
+    <string name="sks_diagnostics">диагностика журнал отчет сбой действия экспорт поделиться ошибка поддержка устранение неполадок</string>
+    <string name="diag_more_options">Другие действия</string>
+    <string name="diag_logging_title">Вести журнал диагностики</string>
+    <string name="diag_logging_on">Последние действия хранятся на этом телефоне 7 дней, до 1 МБ. Они никуда не отправляются, пока вы сами ими не поделитесь.</string>
+    <string name="diag_logging_off">Новые действия не записываются. Сохраненные записи остаются, пока вы их не очистите или не истечет срок хранения.</string>
+    <string name="diag_remove_attachment">Удалить прикрепленное сообщение</string>
+    <string name="diag_remove_attachment_summary">Сообщение, которое вы прикрепили к отчету, будет удалено.</string>
+    <string name="diag_report_heading">Отчет</string>
+    <string name="diag_clear">Очистить журнал</string>
+    <string name="diag_clear_title">Очистить журнал диагностики?</string>
+    <string name="diag_clear_message">Все сохраненные записи и прикрепленное сообщение будут удалены. Настройки и сообщения останутся без изменений.</string>
+    <string name="diag_clear_action">Очистить</string>
+    <string name="diag_report_empty">Записей пока нет.</string>
+    <string name="diag_share">Поделиться отчетом</string>
+    <string name="diag_save">Сохранить отчет</string>
+    <string name="diag_share_subject">Отчет диагностики uMessage</string>
+    <string name="diag_share_chooser">Поделиться отчетом диагностики</string>
+    <string name="diag_share_failed">Не удалось поделиться отчетом</string>
+    <string name="diag_save_failed">Не удалось сохранить отчет</string>
+    <string name="diag_saved">Отчет сохранен</string>
+    <string name="diag_cleared">Журнал очищен</string>
+    <string name="diag_clear_failed">Не удалось очистить журнал</string>
+    <string name="diag_attachment_removed">Прикрепленное сообщение удалено</string>
+    <string name="diag_attachment_remove_failed">Не удалось удалить прикрепленное сообщение</string>
+    <string name="diag_toggle_failed">Не удалось изменить настройку записи журнала</string>
+</resources>

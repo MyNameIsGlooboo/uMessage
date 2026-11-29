@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Aggiungi al report</string>
+    <string name="diag_attach_title">Allega questo messaggio</string>
+    <string name="diag_attach_preview_label">Ecco cosa verrà salvato:</string>
+    <string name="diag_attach_show_digits">Mostra cifre</string>
+    <string name="diag_attach_warning">Nomi, link, indirizzi email e numeri scritti in lettere non vengono nascosti. Il mittente non viene aggiunto, ma il testo potrebbe citarne il nome.</string>
+    <string name="diag_attach_add">Aggiungi</string>
+    <string name="diag_attach_replace_title">Sostituire il messaggio allegato?</string>
+    <string name="diag_attach_replace_message">Il messaggio già allegato al report viene rimosso e questo prende il suo posto.</string>
+    <string name="diag_attach_replace_confirm">Sostituisci</string>
+    <string name="diag_attach_added">Messaggio aggiunto al report diagnostico</string>
+    <string name="diag_attach_add_failed">Impossibile aggiungere il messaggio al report</string>
+</resources>

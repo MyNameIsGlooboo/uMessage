@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">เพิ่มในรายงาน</string>
+    <string name="diag_attach_title">แนบข้อความนี้</string>
+    <string name="diag_attach_preview_label">ข้อมูลที่จะจัดเก็บจริง:</string>
+    <string name="diag_attach_show_digits">แสดงตัวเลข</string>
+    <string name="diag_attach_warning">ชื่อ ลิงก์ อีเมล และตัวเลขที่เขียนเป็นคำจะไม่ถูกปกปิด ข้อมูลผู้ส่งจะไม่ถูกเพิ่ม แต่ข้อความอาจระบุชื่อผู้ส่ง</string>
+    <string name="diag_attach_add">เพิ่ม</string>
+    <string name="diag_attach_replace_title">แทนที่ข้อความที่แนบไหม?</string>
+    <string name="diag_attach_replace_message">ข้อความที่แนบไว้ในรายงานจะถูกนำออกและแทนที่ด้วยข้อความนี้</string>
+    <string name="diag_attach_replace_confirm">แทนที่</string>
+    <string name="diag_attach_added">เพิ่มข้อความในรายงานการตรวจสอบปัญหาแล้ว</string>
+    <string name="diag_attach_add_failed">เพิ่มข้อความในรายงานไม่ได้</string>
+</resources>

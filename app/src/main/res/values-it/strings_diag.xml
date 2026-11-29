@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostica</string>
+    <string name="diag_settings_row_summary">Registro attività e report locali</string>
+    <string name="sks_diagnostics">diagnostica registro report arresto anomalo attività esporta condividi errore assistenza risoluzione problemi</string>
+    <string name="diag_more_options">Altre opzioni</string>
+    <string name="diag_logging_title">Conserva un registro diagnostico</string>
+    <string name="diag_logging_on">Le attività recenti restano su questo telefono per 7 giorni, fino a 1 MB. Non vengono mai inviate altrove, a meno che tu non le condivida.</string>
+    <string name="diag_logging_off">Le nuove attività non vengono registrate. Le righe già salvate restano finché non le cancelli o scadono.</string>
+    <string name="diag_remove_attachment">Rimuovi il messaggio allegato</string>
+    <string name="diag_remove_attachment_summary">Il messaggio che hai allegato al report viene eliminato.</string>
+    <string name="diag_report_heading">Report</string>
+    <string name="diag_clear">Svuota registro</string>
+    <string name="diag_clear_title">Svuotare il registro diagnostico?</string>
+    <string name="diag_clear_message">Tutte le righe salvate e il messaggio allegato vengono rimossi. Le impostazioni e i messaggi restano invariati.</string>
+    <string name="diag_clear_action">Svuota</string>
+    <string name="diag_report_empty">Ancora nessuna riga.</string>
+    <string name="diag_share">Condividi report</string>
+    <string name="diag_save">Salva report</string>
+    <string name="diag_share_subject">Report diagnostico di uMessage</string>
+    <string name="diag_share_chooser">Condividi report diagnostico</string>
+    <string name="diag_share_failed">Impossibile condividere il report</string>
+    <string name="diag_save_failed">Impossibile salvare il report</string>
+    <string name="diag_saved">Report salvato</string>
+    <string name="diag_cleared">Registro svuotato</string>
+    <string name="diag_clear_failed">Impossibile svuotare il registro</string>
+    <string name="diag_attachment_removed">Messaggio allegato rimosso</string>
+    <string name="diag_attachment_remove_failed">Impossibile rimuovere il messaggio allegato</string>
+    <string name="diag_toggle_failed">Impossibile attivare o disattivare la registrazione</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">加入報告</string>
+    <string name="diag_attach_title">附加這則訊息</string>
+    <string name="diag_attach_preview_label">將儲存的完整內容：</string>
+    <string name="diag_attach_show_digits">顯示數字</string>
+    <string name="diag_attach_warning">名稱、連結、電子郵件地址和以文字拼寫的數字不會遮蔽。寄件者不會加入報告，但訊息內容可能提及寄件者的名稱。</string>
+    <string name="diag_attach_add">加入</string>
+    <string name="diag_attach_replace_title">要取代附加的訊息嗎？</string>
+    <string name="diag_attach_replace_message">報告中原本附加的訊息會移除，並由這則訊息取代。</string>
+    <string name="diag_attach_replace_confirm">取代</string>
+    <string name="diag_attach_added">訊息已加入診斷報告</string>
+    <string name="diag_attach_add_failed">無法將訊息加入報告</string>
+</resources>

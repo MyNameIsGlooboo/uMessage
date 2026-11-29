@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Agregar al informe</string>
+    <string name="diag_attach_title">Adjuntar este mensaje</string>
+    <string name="diag_attach_preview_label">Se guardará exactamente lo siguiente:</string>
+    <string name="diag_attach_show_digits">Mostrar dígitos</string>
+    <string name="diag_attach_warning">Los nombres, enlaces, direcciones de correo y números escritos con palabras no se ocultan. No se incluye al remitente, pero el texto puede mencionarlo.</string>
+    <string name="diag_attach_add">Agregar</string>
+    <string name="diag_attach_replace_title">¿Reemplazar el mensaje adjunto?</string>
+    <string name="diag_attach_replace_message">Se quita el mensaje ya adjunto al informe y este ocupa su lugar.</string>
+    <string name="diag_attach_replace_confirm">Reemplazar</string>
+    <string name="diag_attach_added">Mensaje agregado al informe de diagnóstico</string>
+    <string name="diag_attach_add_failed">No se pudo agregar el mensaje al informe</string>
+</resources>

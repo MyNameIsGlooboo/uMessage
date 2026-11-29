@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostyka</string>
+    <string name="diag_settings_row_summary">Lokalny dziennik aktywności i raport</string>
+    <string name="sks_diagnostics">diagnostyka dziennik raport awaria aktywność eksport udostępnianie błąd pomoc rozwiązywanie problemów</string>
+    <string name="diag_more_options">Więcej opcji</string>
+    <string name="diag_logging_title">Zapisuj dziennik diagnostyczny</string>
+    <string name="diag_logging_on">Ostatnia aktywność jest przechowywana na tym telefonie przez 7 dni, do 1 MB. Nigdzie nie jest wysyłana, chyba że ją udostępnisz.</string>
+    <string name="diag_logging_off">Nowa aktywność nie jest zapisywana. Zapisane wpisy pozostają, aż je wyczyścisz lub wygasną.</string>
+    <string name="diag_remove_attachment">Usuń dołączoną wiadomość</string>
+    <string name="diag_remove_attachment_summary">Wiadomość dołączona do raportu zostaje usunięta.</string>
+    <string name="diag_report_heading">Raport</string>
+    <string name="diag_clear">Wyczyść dziennik</string>
+    <string name="diag_clear_title">Wyczyścić dziennik diagnostyczny?</string>
+    <string name="diag_clear_message">Wszystkie zapisane wpisy i dołączona wiadomość zostaną usunięte. Ustawienia i wiadomości pozostaną bez zmian.</string>
+    <string name="diag_clear_action">Wyczyść</string>
+    <string name="diag_report_empty">Brak wpisów.</string>
+    <string name="diag_share">Udostępnij raport</string>
+    <string name="diag_save">Zapisz raport</string>
+    <string name="diag_share_subject">Raport diagnostyczny uMessage</string>
+    <string name="diag_share_chooser">Udostępnij raport diagnostyczny</string>
+    <string name="diag_share_failed">Nie udało się udostępnić raportu</string>
+    <string name="diag_save_failed">Nie udało się zapisać raportu</string>
+    <string name="diag_saved">Raport zapisany</string>
+    <string name="diag_cleared">Dziennik wyczyszczony</string>
+    <string name="diag_clear_failed">Nie udało się wyczyścić dziennika</string>
+    <string name="diag_attachment_removed">Dołączona wiadomość usunięta</string>
+    <string name="diag_attachment_remove_failed">Nie udało się usunąć dołączonej wiadomości</string>
+    <string name="diag_toggle_failed">Nie udało się zmienić ustawienia zapisu dziennika</string>
+</resources>

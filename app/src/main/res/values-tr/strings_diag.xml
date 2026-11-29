@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Tanılama</string>
+    <string name="diag_settings_row_summary">Cihazdaki etkinlik günlüğü ve rapor</string>
+    <string name="sks_diagnostics">tanılama günlük rapor çökme etkinlik dışa aktarma paylaşma hata destek sorun giderme</string>
+    <string name="diag_more_options">Diğer seçenekler</string>
+    <string name="diag_logging_title">Tanılama günlüğü tutun</string>
+    <string name="diag_logging_on">Son etkinlikler bu telefonda 7 gün boyunca, en fazla 1 MB olacak şekilde saklanır. Siz paylaşmadıkça hiçbir yere gönderilmez.</string>
+    <string name="diag_logging_off">Yeni etkinlikler kaydedilmez. Mevcut satırlar, siz temizleyene veya saklama süresi dolana kadar tutulur.</string>
+    <string name="diag_remove_attachment">Eklenen mesajı kaldırın</string>
+    <string name="diag_remove_attachment_summary">Rapora eklediğiniz mesaj silinir.</string>
+    <string name="diag_report_heading">Rapor</string>
+    <string name="diag_clear">Günlüğü temizleyin</string>
+    <string name="diag_clear_title">Tanılama günlüğü temizlensin mi?</string>
+    <string name="diag_clear_message">Kaydedilen tüm satırlar ve eklenen mesaj kaldırılır. Ayarlar ve mesajlar olduğu gibi kalır.</string>
+    <string name="diag_clear_action">Temizleyin</string>
+    <string name="diag_report_empty">Henüz satır yok.</string>
+    <string name="diag_share">Raporu paylaşın</string>
+    <string name="diag_save">Raporu kaydedin</string>
+    <string name="diag_share_subject">uMessage tanılama raporu</string>
+    <string name="diag_share_chooser">Tanılama raporunu paylaşın</string>
+    <string name="diag_share_failed">Rapor paylaşılamadı</string>
+    <string name="diag_save_failed">Rapor kaydedilemedi</string>
+    <string name="diag_saved">Rapor kaydedildi</string>
+    <string name="diag_cleared">Günlük temizlendi</string>
+    <string name="diag_clear_failed">Günlük temizlenemedi</string>
+    <string name="diag_attachment_removed">Eklenen mesaj kaldırıldı</string>
+    <string name="diag_attachment_remove_failed">Eklenen mesaj kaldırılamadı</string>
+    <string name="diag_toggle_failed">Günlük kaydı ayarı değiştirilemedi</string>
+</resources>

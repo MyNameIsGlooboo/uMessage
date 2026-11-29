@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Tambahkan ke laporan</string>
+    <string name="diag_attach_title">Lampirkan pesan ini</string>
+    <string name="diag_attach_preview_label">Teks persis yang akan disimpan:</string>
+    <string name="diag_attach_show_digits">Tampilkan angka</string>
+    <string name="diag_attach_warning">Nama, tautan, alamat email, dan angka yang ditulis dengan huruf tidak disamarkan. Pengirim tidak disertakan, tetapi teksnya mungkin menyebut nama pengirim.</string>
+    <string name="diag_attach_add">Tambahkan</string>
+    <string name="diag_attach_replace_title">Ganti pesan terlampir?</string>
+    <string name="diag_attach_replace_message">Pesan yang sudah dilampirkan ke laporan akan dihapus dan diganti dengan pesan ini.</string>
+    <string name="diag_attach_replace_confirm">Ganti</string>
+    <string name="diag_attach_added">Pesan ditambahkan ke laporan diagnostik</string>
+    <string name="diag_attach_add_failed">Tidak dapat menambahkan pesan ke laporan</string>
+</resources>

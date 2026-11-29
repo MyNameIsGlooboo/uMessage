@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">診斷</string>
+    <string name="diag_settings_row_summary">本機活動記錄與報告</string>
+    <string name="sks_diagnostics">診斷 記錄 報告 當機 活動 匯出 分享 錯誤 支援 疑難排解</string>
+    <string name="diag_more_options">更多選項</string>
+    <string name="diag_logging_title">保留診斷記錄</string>
+    <string name="diag_logging_on">近期活動會在這支手機上保留7天，最多1MB。除非你主動分享，否則不會傳送到任何地方。</string>
+    <string name="diag_logging_off">不會記錄新的活動。現有記錄會保留到你清除或保留期限到期為止。</string>
+    <string name="diag_remove_attachment">移除附加的訊息</string>
+    <string name="diag_remove_attachment_summary">你附加至報告的訊息會被刪除。</string>
+    <string name="diag_report_heading">報告</string>
+    <string name="diag_clear">清除記錄</string>
+    <string name="diag_clear_title">要清除診斷記錄嗎？</string>
+    <string name="diag_clear_message">所有保留的記錄和附加的訊息都會移除。設定和訊息會維持原樣。</string>
+    <string name="diag_clear_action">清除</string>
+    <string name="diag_report_empty">尚無記錄</string>
+    <string name="diag_share">分享報告</string>
+    <string name="diag_save">儲存報告</string>
+    <string name="diag_share_subject">uMessage診斷報告</string>
+    <string name="diag_share_chooser">分享診斷報告</string>
+    <string name="diag_share_failed">無法分享報告</string>
+    <string name="diag_save_failed">無法儲存報告</string>
+    <string name="diag_saved">報告已儲存</string>
+    <string name="diag_cleared">記錄已清除</string>
+    <string name="diag_clear_failed">無法清除記錄</string>
+    <string name="diag_attachment_removed">已移除附加的訊息</string>
+    <string name="diag_attachment_remove_failed">無法移除附加的訊息</string>
+    <string name="diag_toggle_failed">無法變更記錄開關</string>
+</resources>

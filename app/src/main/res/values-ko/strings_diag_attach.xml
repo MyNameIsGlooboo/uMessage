@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">보고서에 추가</string>
+    <string name="diag_attach_title">이 메시지 첨부</string>
+    <string name="diag_attach_preview_label">아래 내용이 그대로 저장돼요:</string>
+    <string name="diag_attach_show_digits">숫자 표시</string>
+    <string name="diag_attach_warning">이름, 링크, 이메일 주소, 글자로 적은 숫자는 가려지지 않아요. 발신자는 추가되지 않지만, 본문에 발신자 이름이 들어 있을 수 있어요.</string>
+    <string name="diag_attach_add">추가</string>
+    <string name="diag_attach_replace_title">첨부한 메시지를 바꿀까요?</string>
+    <string name="diag_attach_replace_message">보고서에 이미 첨부된 메시지를 삭제하고 이 메시지로 바꿔요.</string>
+    <string name="diag_attach_replace_confirm">바꾸기</string>
+    <string name="diag_attach_added">진단 보고서에 메시지를 추가했어요.</string>
+    <string name="diag_attach_add_failed">보고서에 메시지를 추가하지 못했어요.</string>
+</resources>

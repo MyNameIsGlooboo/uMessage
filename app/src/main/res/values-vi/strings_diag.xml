@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Chẩn đoán</string>
+    <string name="diag_settings_row_summary">Nhật ký hoạt động và báo cáo trên thiết bị</string>
+    <string name="sks_diagnostics">chẩn đoán nhật ký báo cáo sự cố hoạt động xuất chia sẻ lỗi hỗ trợ khắc phục</string>
+    <string name="diag_more_options">Tùy chọn khác</string>
+    <string name="diag_logging_title">Lưu nhật ký chẩn đoán</string>
+    <string name="diag_logging_on">Hoạt động gần đây được lưu trên điện thoại này trong 7 ngày, tối đa 1 MB. Dữ liệu chỉ được gửi đi khi bạn chia sẻ.</string>
+    <string name="diag_logging_off">Hoạt động mới không được ghi lại. Các dòng đã lưu vẫn được giữ cho đến khi bạn xóa hoặc hết hạn lưu.</string>
+    <string name="diag_remove_attachment">Xóa tin nhắn đính kèm</string>
+    <string name="diag_remove_attachment_summary">Tin nhắn bạn đính kèm vào báo cáo sẽ bị xóa.</string>
+    <string name="diag_report_heading">Báo cáo</string>
+    <string name="diag_clear">Xóa nhật ký</string>
+    <string name="diag_clear_title">Xóa nhật ký chẩn đoán?</string>
+    <string name="diag_clear_message">Mọi dòng đã lưu và tin nhắn đính kèm sẽ bị xóa. Cài đặt và tin nhắn vẫn giữ nguyên.</string>
+    <string name="diag_clear_action">Xóa</string>
+    <string name="diag_report_empty">Chưa có dòng nào.</string>
+    <string name="diag_share">Chia sẻ báo cáo</string>
+    <string name="diag_save">Lưu báo cáo</string>
+    <string name="diag_share_subject">Báo cáo chẩn đoán uMessage</string>
+    <string name="diag_share_chooser">Chia sẻ báo cáo chẩn đoán</string>
+    <string name="diag_share_failed">Không thể chia sẻ báo cáo</string>
+    <string name="diag_save_failed">Không thể lưu báo cáo</string>
+    <string name="diag_saved">Đã lưu báo cáo</string>
+    <string name="diag_cleared">Đã xóa nhật ký</string>
+    <string name="diag_clear_failed">Không thể xóa nhật ký</string>
+    <string name="diag_attachment_removed">Đã xóa tin nhắn đính kèm</string>
+    <string name="diag_attachment_remove_failed">Không thể xóa tin nhắn đính kèm</string>
+    <string name="diag_toggle_failed">Không thể bật hoặc tắt ghi nhật ký</string>
+</resources>

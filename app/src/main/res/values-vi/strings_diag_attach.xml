@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Thêm vào báo cáo</string>
+    <string name="diag_attach_title">Đính kèm tin nhắn này</string>
+    <string name="diag_attach_preview_label">Nội dung chính xác sẽ được lưu:</string>
+    <string name="diag_attach_show_digits">Hiện chữ số</string>
+    <string name="diag_attach_warning">Tên, liên kết, địa chỉ email và số viết bằng chữ không được che. Thông tin người gửi không được thêm vào, nhưng nội dung có thể nêu tên họ.</string>
+    <string name="diag_attach_add">Thêm</string>
+    <string name="diag_attach_replace_title">Thay tin nhắn đính kèm?</string>
+    <string name="diag_attach_replace_message">Tin nhắn đang đính kèm vào báo cáo sẽ bị xóa và được thay bằng tin nhắn này.</string>
+    <string name="diag_attach_replace_confirm">Thay thế</string>
+    <string name="diag_attach_added">Đã thêm tin nhắn vào báo cáo chẩn đoán</string>
+    <string name="diag_attach_add_failed">Không thể thêm tin nhắn vào báo cáo</string>
+</resources>

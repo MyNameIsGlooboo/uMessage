@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">การตรวจสอบปัญหา</string>
+    <string name="diag_settings_row_summary">บันทึกกิจกรรมในเครื่องและรายงาน</string>
+    <string name="sks_diagnostics">ตรวจสอบปัญหา บันทึก รายงาน แอปขัดข้อง กิจกรรม ส่งออก แชร์ ข้อผิดพลาด ช่วยเหลือ แก้ปัญหา</string>
+    <string name="diag_more_options">ตัวเลือกเพิ่มเติม</string>
+    <string name="diag_logging_title">เก็บบันทึกการตรวจสอบปัญหา</string>
+    <string name="diag_logging_on">กิจกรรมล่าสุดจะเก็บไว้ในโทรศัพท์นี้เป็นเวลา 7 วัน ขนาดไม่เกิน 1 MB ข้อมูลจะไม่ถูกส่งไปที่ใดเว้นแต่จะแชร์เอง</string>
+    <string name="diag_logging_off">ไม่บันทึกกิจกรรมใหม่ บรรทัดที่บันทึกไว้จะอยู่จนกว่าจะล้างหรือหมดอายุ</string>
+    <string name="diag_remove_attachment">นำข้อความที่แนบออก</string>
+    <string name="diag_remove_attachment_summary">ข้อความที่แนบไว้ในรายงานจะถูกลบ</string>
+    <string name="diag_report_heading">รายงาน</string>
+    <string name="diag_clear">ล้างบันทึก</string>
+    <string name="diag_clear_title">ล้างบันทึกการตรวจสอบปัญหาไหม?</string>
+    <string name="diag_clear_message">บรรทัดที่บันทึกไว้ทั้งหมดและข้อความที่แนบจะถูกนำออก การตั้งค่าและข้อความจะยังคงเดิม</string>
+    <string name="diag_clear_action">ล้าง</string>
+    <string name="diag_report_empty">ยังไม่มีบันทึก</string>
+    <string name="diag_share">แชร์รายงาน</string>
+    <string name="diag_save">บันทึกรายงาน</string>
+    <string name="diag_share_subject">รายงานการตรวจสอบปัญหา uMessage</string>
+    <string name="diag_share_chooser">แชร์รายงานการตรวจสอบปัญหา</string>
+    <string name="diag_share_failed">แชร์รายงานไม่ได้</string>
+    <string name="diag_save_failed">บันทึกรายงานไม่ได้</string>
+    <string name="diag_saved">บันทึกรายงานแล้ว</string>
+    <string name="diag_cleared">ล้างบันทึกแล้ว</string>
+    <string name="diag_clear_failed">ล้างบันทึกไม่ได้</string>
+    <string name="diag_attachment_removed">นำข้อความที่แนบออกแล้ว</string>
+    <string name="diag_attachment_remove_failed">นำข้อความที่แนบออกไม่ได้</string>
+    <string name="diag_toggle_failed">เปลี่ยนการเปิดหรือปิดบันทึกไม่ได้</string>
+</resources>

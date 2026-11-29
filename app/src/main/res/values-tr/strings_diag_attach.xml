@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Rapora ekleyin</string>
+    <string name="diag_attach_title">Bu mesajı ekleyin</string>
+    <string name="diag_attach_preview_label">Aynen kaydedilecek içerik:</string>
+    <string name="diag_attach_show_digits">Rakamları gösterin</string>
+    <string name="diag_attach_warning">Adlar, bağlantılar, e-posta adresleri ve yazıyla yazılan sayılar gizlenmez. Gönderen eklenmez ancak metinde adı geçebilir.</string>
+    <string name="diag_attach_add">Ekleyin</string>
+    <string name="diag_attach_replace_title">Eklenen mesaj değiştirilsin mi?</string>
+    <string name="diag_attach_replace_message">Rapora daha önce eklenen mesaj kaldırılır ve yerine bu mesaj eklenir.</string>
+    <string name="diag_attach_replace_confirm">Değiştirin</string>
+    <string name="diag_attach_added">Mesaj tanılama raporuna eklendi</string>
+    <string name="diag_attach_add_failed">Mesaj rapora eklenemedi</string>
+</resources>

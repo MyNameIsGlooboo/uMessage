@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">خرابی کی جانچ</string>
+    <string name="diag_settings_row_summary">اس فون کی سرگرمیوں کا لاگ اور رپورٹ</string>
+    <string name="sks_diagnostics">تشخیص لاگ رپورٹ کریش سرگرمی ایکسپورٹ شیئر بگ مدد خرابی جانچ</string>
+    <string name="diag_more_options">مزید اختیارات</string>
+    <string name="diag_logging_title">تشخیصی لاگ رکھیں</string>
+    <string name="diag_logging_on">حالیہ سرگرمی اس فون پر 7 دن تک محفوظ رہتی ہے، زیادہ سے زیادہ 1 MB۔ جب تک آپ خود شیئر نہ کریں، یہ کہیں نہیں بھیجی جاتی۔</string>
+    <string name="diag_logging_off">نئی سرگرمی ریکارڈ نہیں ہوتی۔ پہلے سے محفوظ سطریں تب تک رہتی ہیں جب تک آپ انہیں صاف نہ کریں یا ان کی مدت ختم نہ ہو جائے۔</string>
+    <string name="diag_remove_attachment">منسلک پیغام ہٹائیں</string>
+    <string name="diag_remove_attachment_summary">رپورٹ کے لیے آپ کا منسلک کیا گیا پیغام حذف ہو جاتا ہے۔</string>
+    <string name="diag_report_heading">رپورٹ</string>
+    <string name="diag_clear">لاگ صاف کریں</string>
+    <string name="diag_clear_title">تشخیصی لاگ صاف کریں؟</string>
+    <string name="diag_clear_message">تمام محفوظ سطریں اور منسلک پیغام ہٹا دیے جاتے ہیں۔ سیٹنگز اور پیغامات ویسے ہی رہتے ہیں۔</string>
+    <string name="diag_clear_action">صاف کریں</string>
+    <string name="diag_report_empty">ابھی کوئی سطر نہیں</string>
+    <string name="diag_share">رپورٹ شیئر کریں</string>
+    <string name="diag_save">رپورٹ محفوظ کریں</string>
+    <string name="diag_share_subject">uMessage کی تشخیصی رپورٹ</string>
+    <string name="diag_share_chooser">تشخیصی رپورٹ شیئر کریں</string>
+    <string name="diag_share_failed">رپورٹ شیئر نہیں ہو سکی</string>
+    <string name="diag_save_failed">رپورٹ محفوظ نہیں ہو سکی</string>
+    <string name="diag_saved">رپورٹ محفوظ ہو گئی</string>
+    <string name="diag_cleared">لاگ صاف ہو گیا</string>
+    <string name="diag_clear_failed">لاگ صاف نہیں ہو سکا</string>
+    <string name="diag_attachment_removed">منسلک پیغام ہٹا دیا گیا</string>
+    <string name="diag_attachment_remove_failed">منسلک پیغام ہٹایا نہیں جا سکا</string>
+    <string name="diag_toggle_failed">لاگ ریکارڈ کرنے کا سوئچ بدلا نہیں جا سکا</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnóstico</string>
+    <string name="diag_settings_row_summary">Registro local de actividad e informe</string>
+    <string name="sks_diagnostics">diagnóstico registro informe cierre inesperado actividad exportar compartir error soporte solucionar problemas</string>
+    <string name="diag_more_options">Más opciones</string>
+    <string name="diag_logging_title">Mantener un registro de diagnóstico</string>
+    <string name="diag_logging_on">La actividad reciente se guarda en este teléfono durante 7 días, hasta un máximo de 1 MB. Nunca se envía a ningún sitio a menos que la compartas.</string>
+    <string name="diag_logging_off">No se registra la actividad nueva. Las líneas guardadas se conservan hasta que las borres o caduquen.</string>
+    <string name="diag_remove_attachment">Quitar mensaje adjunto</string>
+    <string name="diag_remove_attachment_summary">Se elimina el mensaje que adjuntaste al informe.</string>
+    <string name="diag_report_heading">Informe</string>
+    <string name="diag_clear">Borrar registro</string>
+    <string name="diag_clear_title">¿Borrar el registro de diagnóstico?</string>
+    <string name="diag_clear_message">Se quitan todas las líneas guardadas y el mensaje adjunto. La configuración y los mensajes se mantienen sin cambios.</string>
+    <string name="diag_clear_action">Borrar</string>
+    <string name="diag_report_empty">Aún no hay líneas.</string>
+    <string name="diag_share">Compartir informe</string>
+    <string name="diag_save">Guardar informe</string>
+    <string name="diag_share_subject">Informe de diagnóstico de uMessage</string>
+    <string name="diag_share_chooser">Compartir informe de diagnóstico</string>
+    <string name="diag_share_failed">No se pudo compartir el informe</string>
+    <string name="diag_save_failed">No se pudo guardar el informe</string>
+    <string name="diag_saved">Informe guardado</string>
+    <string name="diag_cleared">Registro borrado</string>
+    <string name="diag_clear_failed">No se pudo borrar el registro</string>
+    <string name="diag_attachment_removed">Mensaje adjunto quitado</string>
+    <string name="diag_attachment_remove_failed">No se pudo quitar el mensaje adjunto</string>
+    <string name="diag_toggle_failed">No se pudo activar o desactivar el registro</string>
+</resources>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">समस्या की जांच</string>
+    <string name="diag_settings_row_summary">फ़ोन पर गतिविधियों का लॉग और रिपोर्ट</string>
+    <string name="sks_diagnostics">जांच लॉग रिपोर्ट क्रैश गतिविधि एक्सपोर्ट शेयर बग सहायता समस्या सुलझाएं</string>
+    <string name="diag_more_options">ज़्यादा विकल्प</string>
+    <string name="diag_logging_title">जांच का लॉग रखें</string>
+    <string name="diag_logging_on">हाल की गतिविधियां इस फ़ोन पर 7 दिनों तक रखी जाती हैं, अधिकतम 1 MB तक. आपके शेयर किए बिना इन्हें कहीं नहीं भेजा जाता.</string>
+    <string name="diag_logging_off">नई गतिविधियां रिकॉर्ड नहीं की जातीं. पहले से रखी गई लाइनें तब तक रहती हैं, जब तक आप उन्हें हटा न दें या उनकी समय सीमा पूरी न हो जाए.</string>
+    <string name="diag_remove_attachment">अटैच किया गया मैसेज हटाएं</string>
+    <string name="diag_remove_attachment_summary">रिपोर्ट के लिए अटैच किया गया मैसेज मिटा दिया जाता है.</string>
+    <string name="diag_report_heading">रिपोर्ट</string>
+    <string name="diag_clear">लॉग साफ़ करें</string>
+    <string name="diag_clear_title">जांच का लॉग साफ़ करें?</string>
+    <string name="diag_clear_message">रखी गई सभी लाइनें और अटैच किया गया मैसेज हटा दिए जाएंगे. सेटिंग और मैसेज वैसे ही रहेंगे.</string>
+    <string name="diag_clear_action">साफ़ करें</string>
+    <string name="diag_report_empty">अभी कोई लाइन नहीं है.</string>
+    <string name="diag_share">रिपोर्ट शेयर करें</string>
+    <string name="diag_save">रिपोर्ट सेव करें</string>
+    <string name="diag_share_subject">uMessage की जांच रिपोर्ट</string>
+    <string name="diag_share_chooser">जांच रिपोर्ट शेयर करें</string>
+    <string name="diag_share_failed">रिपोर्ट शेयर नहीं हो सकी</string>
+    <string name="diag_save_failed">रिपोर्ट सेव नहीं हो सकी</string>
+    <string name="diag_saved">रिपोर्ट सेव हो गई</string>
+    <string name="diag_cleared">लॉग साफ़ हो गया</string>
+    <string name="diag_clear_failed">लॉग साफ़ नहीं हो सका</string>
+    <string name="diag_attachment_removed">अटैच किया गया मैसेज हटा दिया गया</string>
+    <string name="diag_attachment_remove_failed">अटैच किया गया मैसेज हटाया नहीं जा सका</string>
+    <string name="diag_toggle_failed">लॉग रखने का स्विच बदला नहीं जा सका</string>
+</resources>

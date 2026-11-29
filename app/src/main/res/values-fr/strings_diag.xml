@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostic</string>
+    <string name="diag_settings_row_summary">Journal d\'activité local et rapport</string>
+    <string name="sks_diagnostics">diagnostic journal rapport plantage activité exporter partager bug assistance dépannage</string>
+    <string name="diag_more_options">Plus d\'options</string>
+    <string name="diag_logging_title">Conserver un journal de diagnostic</string>
+    <string name="diag_logging_on">L\'activité récente est conservée sur ce téléphone pendant 7 jours, dans la limite de 1 Mo. Elle n\'est jamais envoyée, sauf si vous la partagez.</string>
+    <string name="diag_logging_off">Les nouvelles activités ne sont pas enregistrées. Les lignes déjà conservées restent jusqu\'à ce que vous les effaciez ou qu\'elles expirent.</string>
+    <string name="diag_remove_attachment">Retirer le message joint</string>
+    <string name="diag_remove_attachment_summary">Le message que vous avez joint au rapport est supprimé.</string>
+    <string name="diag_report_heading">Rapport</string>
+    <string name="diag_clear">Effacer le journal</string>
+    <string name="diag_clear_title">Effacer le journal de diagnostic ?</string>
+    <string name="diag_clear_message">Toutes les lignes conservées et le message joint sont supprimés. Les paramètres et les messages restent inchangés.</string>
+    <string name="diag_clear_action">Effacer</string>
+    <string name="diag_report_empty">Aucune ligne pour le moment.</string>
+    <string name="diag_share">Partager le rapport</string>
+    <string name="diag_save">Enregistrer le rapport</string>
+    <string name="diag_share_subject">Rapport de diagnostic uMessage</string>
+    <string name="diag_share_chooser">Partager le rapport de diagnostic</string>
+    <string name="diag_share_failed">Impossible de partager le rapport</string>
+    <string name="diag_save_failed">Impossible d\'enregistrer le rapport</string>
+    <string name="diag_saved">Rapport enregistré</string>
+    <string name="diag_cleared">Journal effacé</string>
+    <string name="diag_clear_failed">Impossible d\'effacer le journal</string>
+    <string name="diag_attachment_removed">Message joint retiré</string>
+    <string name="diag_attachment_remove_failed">Impossible de retirer le message joint</string>
+    <string name="diag_toggle_failed">Impossible de modifier l\'option de journalisation</string>
+</resources>

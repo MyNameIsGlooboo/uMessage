@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Добавить в отчет</string>
+    <string name="diag_attach_title">Прикрепить это сообщение</string>
+    <string name="diag_attach_preview_label">Будет сохранено именно это:</string>
+    <string name="diag_attach_show_digits">Показать цифры</string>
+    <string name="diag_attach_warning">Имена, ссылки, адреса электронной почты и числа прописью не скрываются. Отправитель не добавляется, но его имя может быть в тексте.</string>
+    <string name="diag_attach_add">Добавить</string>
+    <string name="diag_attach_replace_title">Заменить прикрепленное сообщение?</string>
+    <string name="diag_attach_replace_message">Сообщение, уже прикрепленное к отчету, будет удалено, а это займет его место.</string>
+    <string name="diag_attach_replace_confirm">Заменить</string>
+    <string name="diag_attach_added">Сообщение добавлено в отчет диагностики</string>
+    <string name="diag_attach_add_failed">Не удалось добавить сообщение в отчет</string>
+</resources>

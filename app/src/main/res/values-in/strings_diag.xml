@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnostik</string>
+    <string name="diag_settings_row_summary">Log aktivitas lokal dan laporan</string>
+    <string name="sks_diagnostics">diagnostik log laporan kerusakan aktivitas ekspor bagikan bug dukungan pemecahan masalah</string>
+    <string name="diag_more_options">Opsi lainnya</string>
+    <string name="diag_logging_title">Simpan log diagnostik</string>
+    <string name="diag_logging_on">Aktivitas terbaru disimpan di ponsel ini selama 7 hari, hingga 1 MB. Data ini tidak pernah dikirim ke mana pun kecuali Anda membagikannya.</string>
+    <string name="diag_logging_off">Aktivitas baru tidak dicatat. Baris yang sudah disimpan tetap ada sampai dihapus atau masa simpannya habis.</string>
+    <string name="diag_remove_attachment">Hapus pesan terlampir</string>
+    <string name="diag_remove_attachment_summary">Pesan yang Anda lampirkan untuk laporan akan dihapus.</string>
+    <string name="diag_report_heading">Laporan</string>
+    <string name="diag_clear">Hapus log</string>
+    <string name="diag_clear_title">Hapus log diagnostik?</string>
+    <string name="diag_clear_message">Semua baris yang disimpan dan pesan terlampir akan dihapus. Setelan dan pesan tetap seperti semula.</string>
+    <string name="diag_clear_action">Hapus</string>
+    <string name="diag_report_empty">Belum ada baris.</string>
+    <string name="diag_share">Bagikan laporan</string>
+    <string name="diag_save">Simpan laporan</string>
+    <string name="diag_share_subject">Laporan diagnostik uMessage</string>
+    <string name="diag_share_chooser">Bagikan laporan diagnostik</string>
+    <string name="diag_share_failed">Tidak dapat membagikan laporan</string>
+    <string name="diag_save_failed">Tidak dapat menyimpan laporan</string>
+    <string name="diag_saved">Laporan disimpan</string>
+    <string name="diag_cleared">Log dihapus</string>
+    <string name="diag_clear_failed">Tidak dapat menghapus log</string>
+    <string name="diag_attachment_removed">Pesan terlampir dihapus</string>
+    <string name="diag_attachment_remove_failed">Tidak dapat menghapus pesan terlampir</string>
+    <string name="diag_toggle_failed">Tidak dapat mengubah setelan pencatatan log</string>
+</resources>

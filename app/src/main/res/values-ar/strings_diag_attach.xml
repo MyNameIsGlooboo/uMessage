@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">أضِف إلى التقرير</string>
+    <string name="diag_attach_title">أرفِق هذه الرسالة</string>
+    <string name="diag_attach_preview_label">هذا ما سيُحفظ بالضبط:</string>
+    <string name="diag_attach_show_digits">أظهِر الأرقام</string>
+    <string name="diag_attach_warning">لا تُخفى الأسماء والروابط وعناوين البريد الإلكتروني والأرقام المكتوبة بالكلمات. لا يُضاف المرسل، لكن النص قد يذكر اسمه.</string>
+    <string name="diag_attach_add">أضِف</string>
+    <string name="diag_attach_replace_title">هل تريد استبدال الرسالة المرفقة؟</string>
+    <string name="diag_attach_replace_message">تُزال الرسالة المرفقة حاليًا بالتقرير وتحلّ هذه الرسالة محلّها.</string>
+    <string name="diag_attach_replace_confirm">استبدِل</string>
+    <string name="diag_attach_added">تمت إضافة الرسالة إلى التقرير التشخيصي</string>
+    <string name="diag_attach_add_failed">تعذّرت إضافة الرسالة إلى التقرير</string>
+</resources>

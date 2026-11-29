@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">진단</string>
+    <string name="diag_settings_row_summary">기기에 저장된 활동 기록 및 보고서</string>
+    <string name="sks_diagnostics">진단 기록 보고서 비정상 종료 활동 내보내기 공유 버그 지원 문제 해결</string>
+    <string name="diag_more_options">더보기</string>
+    <string name="diag_logging_title">진단 기록 저장</string>
+    <string name="diag_logging_on">최근 활동을 이 휴대전화에 7일 동안 최대 1 MB까지 보관해요. 직접 공유하지 않으면 어디에도 전송되지 않아요.</string>
+    <string name="diag_logging_off">새 활동은 기록하지 않아요. 이미 저장된 기록은 직접 지우거나 보관 기간이 끝날 때까지 남아 있어요.</string>
+    <string name="diag_remove_attachment">첨부 메시지 삭제</string>
+    <string name="diag_remove_attachment_summary">보고서에 첨부한 메시지를 삭제해요.</string>
+    <string name="diag_report_heading">보고서</string>
+    <string name="diag_clear">기록 지우기</string>
+    <string name="diag_clear_title">진단 기록을 지울까요?</string>
+    <string name="diag_clear_message">저장된 모든 기록과 첨부한 메시지를 삭제해요. 설정과 메시지는 그대로 유지돼요.</string>
+    <string name="diag_clear_action">지우기</string>
+    <string name="diag_report_empty">아직 기록이 없어요.</string>
+    <string name="diag_share">보고서 공유</string>
+    <string name="diag_save">보고서 저장</string>
+    <string name="diag_share_subject">uMessage 진단 보고서</string>
+    <string name="diag_share_chooser">진단 보고서 공유</string>
+    <string name="diag_share_failed">보고서를 공유하지 못했어요.</string>
+    <string name="diag_save_failed">보고서를 저장하지 못했어요.</string>
+    <string name="diag_saved">보고서를 저장했어요.</string>
+    <string name="diag_cleared">기록을 지웠어요.</string>
+    <string name="diag_clear_failed">기록을 지우지 못했어요.</string>
+    <string name="diag_attachment_removed">첨부한 메시지를 삭제했어요.</string>
+    <string name="diag_attachment_remove_failed">첨부한 메시지를 삭제하지 못했어요.</string>
+    <string name="diag_toggle_failed">기록 저장 설정을 변경하지 못했어요.</string>
+</resources>

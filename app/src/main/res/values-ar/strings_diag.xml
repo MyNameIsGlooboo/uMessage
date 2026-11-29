@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">التشخيص</string>
+    <string name="diag_settings_row_summary">سجل النشاط المحلي وتقريره</string>
+    <string name="sks_diagnostics">تشخيص سجل تقرير تعطّل نشاط تصدير مشاركة خلل دعم استكشاف الأخطاء وإصلاحها</string>
+    <string name="diag_more_options">المزيد من الخيارات</string>
+    <string name="diag_logging_title">احتفظ بسجل تشخيصي</string>
+    <string name="diag_logging_on">يُحفظ النشاط الأخير على هذا الهاتف لمدة 7 أيام، بحد أقصى 1 MB. ولا يُرسل إلى أي جهة إلا إذا شاركته.</string>
+    <string name="diag_logging_off">لا يُسجّل أي نشاط جديد. تبقى السطور المحفوظة حتى تمسحها أو تنتهي مدة الاحتفاظ بها.</string>
+    <string name="diag_remove_attachment">أزِل الرسالة المرفقة</string>
+    <string name="diag_remove_attachment_summary">تُحذف الرسالة التي أرفقتها بالتقرير.</string>
+    <string name="diag_report_heading">تقرير</string>
+    <string name="diag_clear">امسح السجل</string>
+    <string name="diag_clear_title">هل تريد مسح السجل التشخيصي؟</string>
+    <string name="diag_clear_message">تُزال كل السطور المحفوظة والرسالة المرفقة. تبقى الإعدادات والرسائل كما هي.</string>
+    <string name="diag_clear_action">امسح</string>
+    <string name="diag_report_empty">لا توجد سطور بعد.</string>
+    <string name="diag_share">شارك التقرير</string>
+    <string name="diag_save">احفظ التقرير</string>
+    <string name="diag_share_subject">تقرير uMessage التشخيصي</string>
+    <string name="diag_share_chooser">شارك التقرير التشخيصي</string>
+    <string name="diag_share_failed">تعذّرت مشاركة التقرير</string>
+    <string name="diag_save_failed">تعذّر حفظ التقرير</string>
+    <string name="diag_saved">تم حفظ التقرير</string>
+    <string name="diag_cleared">تم مسح السجل</string>
+    <string name="diag_clear_failed">تعذّر مسح السجل</string>
+    <string name="diag_attachment_removed">تمت إزالة الرسالة المرفقة</string>
+    <string name="diag_attachment_remove_failed">تعذّرت إزالة الرسالة المرفقة</string>
+    <string name="diag_toggle_failed">تعذّر تغيير إعداد التسجيل</string>
+</resources>

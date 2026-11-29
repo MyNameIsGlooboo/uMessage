@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">添加到报告</string>
+    <string name="diag_attach_title">附加此消息</string>
+    <string name="diag_attach_preview_label">将保存的完整内容：</string>
+    <string name="diag_attach_show_digits">显示数字</string>
+    <string name="diag_attach_warning">姓名、链接、电子邮件地址和用文字表示的数字不会被隐藏。不会添加发件人信息，但消息正文可能会提到发件人。</string>
+    <string name="diag_attach_add">添加</string>
+    <string name="diag_attach_replace_title">替换附加的消息？</string>
+    <string name="diag_attach_replace_message">报告中已附加的消息会被移除，并由此消息替换。</string>
+    <string name="diag_attach_replace_confirm">替换</string>
+    <string name="diag_attach_added">消息已添加到诊断报告</string>
+    <string name="diag_attach_add_failed">无法将消息添加到报告</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">रिपोर्ट में जोड़ें</string>
+    <string name="diag_attach_title">यह मैसेज अटैच करें</string>
+    <string name="diag_attach_preview_label">यही जानकारी सेव की जाएगी:</string>
+    <string name="diag_attach_show_digits">अंक दिखाएं</string>
+    <string name="diag_attach_warning">नाम, लिंक, ईमेल पते और शब्दों में लिखे नंबर छिपाए नहीं जाते. भेजने वाले की जानकारी नहीं जोड़ी जाती, लेकिन मैसेज में उनका नाम हो सकता है.</string>
+    <string name="diag_attach_add">जोड़ें</string>
+    <string name="diag_attach_replace_title">अटैच किया गया मैसेज बदलें?</string>
+    <string name="diag_attach_replace_message">रिपोर्ट में पहले से अटैच किया गया मैसेज हटा दिया जाएगा और उसकी जगह यह मैसेज जोड़ दिया जाएगा.</string>
+    <string name="diag_attach_replace_confirm">बदलें</string>
+    <string name="diag_attach_added">मैसेज जांच रिपोर्ट में जोड़ दिया गया</string>
+    <string name="diag_attach_add_failed">मैसेज रिपोर्ट में जोड़ा नहीं जा सका</string>
+</resources>

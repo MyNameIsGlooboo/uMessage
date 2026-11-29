@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">Diagnose</string>
+    <string name="diag_settings_row_summary">Lokales Aktivitätsprotokoll und Bericht</string>
+    <string name="sks_diagnostics">Diagnose Protokoll Bericht Absturz Aktivität Exportieren Teilen Fehler Support Fehlerbehebung</string>
+    <string name="diag_more_options">Weitere Optionen</string>
+    <string name="diag_logging_title">Diagnoseprotokoll führen</string>
+    <string name="diag_logging_on">Letzte Aktivitäten bleiben 7 Tage auf diesem Smartphone gespeichert, bis zu 1 MB. Sie werden nur versendet, wenn du sie teilst.</string>
+    <string name="diag_logging_off">Neue Aktivitäten werden nicht aufgezeichnet. Gespeicherte Einträge bleiben erhalten, bis du sie löschst oder ihre Speicherfrist abläuft.</string>
+    <string name="diag_remove_attachment">Angehängte Nachricht entfernen</string>
+    <string name="diag_remove_attachment_summary">Die Nachricht, die du dem Bericht angehängt hast, wird gelöscht.</string>
+    <string name="diag_report_heading">Bericht</string>
+    <string name="diag_clear">Protokoll leeren</string>
+    <string name="diag_clear_title">Diagnoseprotokoll leeren?</string>
+    <string name="diag_clear_message">Alle gespeicherten Einträge und die angehängte Nachricht werden entfernt. Einstellungen und Nachrichten bleiben unverändert.</string>
+    <string name="diag_clear_action">Leeren</string>
+    <string name="diag_report_empty">Noch keine Einträge.</string>
+    <string name="diag_share">Bericht teilen</string>
+    <string name="diag_save">Bericht speichern</string>
+    <string name="diag_share_subject">uMessage-Diagnosebericht</string>
+    <string name="diag_share_chooser">Diagnosebericht teilen</string>
+    <string name="diag_share_failed">Bericht konnte nicht geteilt werden</string>
+    <string name="diag_save_failed">Bericht konnte nicht gespeichert werden</string>
+    <string name="diag_saved">Bericht gespeichert</string>
+    <string name="diag_cleared">Protokoll geleert</string>
+    <string name="diag_clear_failed">Protokoll konnte nicht geleert werden</string>
+    <string name="diag_attachment_removed">Angehängte Nachricht entfernt</string>
+    <string name="diag_attachment_remove_failed">Angehängte Nachricht konnte nicht entfernt werden</string>
+    <string name="diag_toggle_failed">Protokollierung konnte nicht umgeschaltet werden</string>
+</resources>

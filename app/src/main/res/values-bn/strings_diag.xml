@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">সমস্যা নির্ণয়</string>
+    <string name="diag_settings_row_summary">ফোনে রাখা কার্যকলাপের লগ ও রিপোর্ট</string>
+    <string name="sks_diagnostics">সমস্যা নির্ণয় লগ রিপোর্ট ক্র্যাশ কার্যকলাপ এক্সপোর্ট শেয়ার ত্রুটি সহায়তা সমস্যার সমাধান</string>
+    <string name="diag_more_options">আরও বিকল্প</string>
+    <string name="diag_logging_title">সমস্যা নির্ণয়ের লগ রাখুন</string>
+    <string name="diag_logging_on">সাম্প্রতিক কার্যকলাপ এই ফোনে 7 দিন রাখা হয়, সর্বোচ্চ 1 MB পর্যন্ত। আপনি শেয়ার না করলে তা কখনো কোথাও পাঠানো হয় না।</string>
+    <string name="diag_logging_off">নতুন কার্যকলাপ রেকর্ড করা হয় না। আগে রাখা লাইনগুলো আপনি মুছে না ফেলা পর্যন্ত বা মেয়াদ শেষ না হওয়া পর্যন্ত থাকে।</string>
+    <string name="diag_remove_attachment">সংযুক্ত বার্তা সরান</string>
+    <string name="diag_remove_attachment_summary">রিপোর্টের জন্য আপনার সংযুক্ত করা বার্তাটি মুছে ফেলা হয়।</string>
+    <string name="diag_report_heading">রিপোর্ট</string>
+    <string name="diag_clear">লগ মুছুন</string>
+    <string name="diag_clear_title">সমস্যা নির্ণয়ের লগ মুছবেন?</string>
+    <string name="diag_clear_message">রাখা সব লাইন ও সংযুক্ত বার্তাটি সরানো হবে। সেটিংস ও বার্তাগুলো যেমন আছে তেমনই থাকবে।</string>
+    <string name="diag_clear_action">মুছুন</string>
+    <string name="diag_report_empty">এখনো কোনো লাইন নেই</string>
+    <string name="diag_share">রিপোর্ট শেয়ার করুন</string>
+    <string name="diag_save">রিপোর্ট সেভ করুন</string>
+    <string name="diag_share_subject">uMessage সমস্যা নির্ণয়ের রিপোর্ট</string>
+    <string name="diag_share_chooser">সমস্যা নির্ণয়ের রিপোর্ট শেয়ার করুন</string>
+    <string name="diag_share_failed">রিপোর্ট শেয়ার করা যায়নি</string>
+    <string name="diag_save_failed">রিপোর্ট সেভ করা যায়নি</string>
+    <string name="diag_saved">রিপোর্ট সেভ হয়েছে</string>
+    <string name="diag_cleared">লগ মুছে ফেলা হয়েছে</string>
+    <string name="diag_clear_failed">লগ মুছে ফেলা যায়নি</string>
+    <string name="diag_attachment_removed">সংযুক্ত বার্তা সরানো হয়েছে</string>
+    <string name="diag_attachment_remove_failed">সংযুক্ত বার্তা সরানো যায়নি</string>
+    <string name="diag_toggle_failed">লগ রাখার সুইচ বদলানো যায়নি</string>
+</resources>

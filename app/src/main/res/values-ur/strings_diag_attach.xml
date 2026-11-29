@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">رپورٹ میں شامل کریں</string>
+    <string name="diag_attach_title">یہ پیغام منسلک کریں</string>
+    <string name="diag_attach_preview_label">بالکل یہی متن محفوظ ہوگا:</string>
+    <string name="diag_attach_show_digits">ہندسے دکھائیں</string>
+    <string name="diag_attach_warning">نام، لنکس، ای میل پتے اور لفظوں میں لکھے گئے نمبر چھپائے نہیں جاتے۔ بھیجنے والا شامل نہیں کیا جاتا، لیکن متن میں اس کا نام ہو سکتا ہے۔</string>
+    <string name="diag_attach_add">شامل کریں</string>
+    <string name="diag_attach_replace_title">منسلک پیغام بدلیں؟</string>
+    <string name="diag_attach_replace_message">رپورٹ میں پہلے سے منسلک پیغام ہٹا کر اس کی جگہ یہ پیغام شامل کیا جاتا ہے۔</string>
+    <string name="diag_attach_replace_confirm">بدلیں</string>
+    <string name="diag_attach_added">پیغام تشخیصی رپورٹ میں شامل ہو گیا</string>
+    <string name="diag_attach_add_failed">پیغام رپورٹ میں شامل نہیں ہو سکا</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Додати до звіту</string>
+    <string name="diag_attach_title">Додати це повідомлення</string>
+    <string name="diag_attach_preview_label">Буде збережено саме цей текст:</string>
+    <string name="diag_attach_show_digits">Показати цифри</string>
+    <string name="diag_attach_warning">Імена, посилання, адреси електронної пошти й числа, записані словами, не приховуються. Відправник не додається, але текст може містити його ім’я.</string>
+    <string name="diag_attach_add">Додати</string>
+    <string name="diag_attach_replace_title">Замінити додане повідомлення?</string>
+    <string name="diag_attach_replace_message">Повідомлення, уже додане до звіту, буде видалено й замінено цим.</string>
+    <string name="diag_attach_replace_confirm">Замінити</string>
+    <string name="diag_attach_added">Повідомлення додано до діагностичного звіту</string>
+    <string name="diag_attach_add_failed">Не вдалося додати повідомлення до звіту</string>
+</resources>

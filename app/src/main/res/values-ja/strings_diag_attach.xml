@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">レポートに追加</string>
+    <string name="diag_attach_title">このメッセージを添付</string>
+    <string name="diag_attach_preview_label">以下の内容がそのまま保存されます：</string>
+    <string name="diag_attach_show_digits">数字を表示</string>
+    <string name="diag_attach_warning">名前、リンク、メールアドレス、漢数字などで書かれた数値は隠されません。送信者の情報は追加されませんが、本文に名前が含まれている場合があります。</string>
+    <string name="diag_attach_add">追加</string>
+    <string name="diag_attach_replace_title">添付メッセージを置き換えてもよいですか？</string>
+    <string name="diag_attach_replace_message">レポートに添付済みのメッセージを削除し、このメッセージに置き換えます。</string>
+    <string name="diag_attach_replace_confirm">置き換え</string>
+    <string name="diag_attach_added">診断レポートにメッセージを追加しました。</string>
+    <string name="diag_attach_add_failed">レポートにメッセージを追加できませんでした。</string>
+</resources>

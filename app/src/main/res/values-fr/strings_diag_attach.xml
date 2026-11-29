@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Ajouter au rapport</string>
+    <string name="diag_attach_title">Joindre ce message</string>
+    <string name="diag_attach_preview_label">Contenu exact qui sera conservé :</string>
+    <string name="diag_attach_show_digits">Afficher les chiffres</string>
+    <string name="diag_attach_warning">Les noms, les liens, les adresses e-mail et les nombres écrits en toutes lettres ne sont pas masqués. L\'expéditeur n\'est pas ajouté, mais le texte peut le nommer.</string>
+    <string name="diag_attach_add">Ajouter</string>
+    <string name="diag_attach_replace_title">Remplacer le message joint ?</string>
+    <string name="diag_attach_replace_message">Le message déjà joint au rapport est retiré et celui-ci prend sa place.</string>
+    <string name="diag_attach_replace_confirm">Remplacer</string>
+    <string name="diag_attach_added">Message ajouté au rapport de diagnostic</string>
+    <string name="diag_attach_add_failed">Impossible d\'ajouter le message au rapport</string>
+</resources>

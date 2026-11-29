@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_title">診断</string>
+    <string name="diag_settings_row_summary">端末内の動作ログとレポート</string>
+    <string name="sks_diagnostics">診断、ログ、レポート、クラッシュ、動作、エクスポート、共有、不具合、サポート、トラブル解決</string>
+    <string name="diag_more_options">その他</string>
+    <string name="diag_logging_title">診断ログを記録</string>
+    <string name="diag_logging_on">最近の動作をこのスマートフォンに7日間、最大1MBまで保存します。共有しない限り、外部に送信されることはありません。</string>
+    <string name="diag_logging_off">新しい動作は記録しません。保存済みのログは、削除するか保存期間が過ぎるまで残ります。</string>
+    <string name="diag_remove_attachment">添付メッセージを削除</string>
+    <string name="diag_remove_attachment_summary">レポートに添付したメッセージを削除します。</string>
+    <string name="diag_report_heading">レポート</string>
+    <string name="diag_clear">ログを削除</string>
+    <string name="diag_clear_title">診断ログを削除してもよいですか？</string>
+    <string name="diag_clear_message">保存済みのログと添付メッセージをすべて削除します。設定とメッセージはそのまま残ります。</string>
+    <string name="diag_clear_action">削除</string>
+    <string name="diag_report_empty">ログはまだありません。</string>
+    <string name="diag_share">レポートを共有</string>
+    <string name="diag_save">レポートを保存</string>
+    <string name="diag_share_subject">uMessage診断レポート</string>
+    <string name="diag_share_chooser">診断レポートを共有</string>
+    <string name="diag_share_failed">レポートを共有できませんでした。</string>
+    <string name="diag_save_failed">レポートを保存できませんでした。</string>
+    <string name="diag_saved">レポートを保存しました。</string>
+    <string name="diag_cleared">ログを削除しました。</string>
+    <string name="diag_clear_failed">ログを削除できませんでした。</string>
+    <string name="diag_attachment_removed">添付メッセージを削除しました。</string>
+    <string name="diag_attachment_remove_failed">添付メッセージを削除できませんでした。</string>
+    <string name="diag_toggle_failed">ログ記録のオン・オフを切り替えられませんでした。</string>
+</resources>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="diag_attach_action">Dodaj do raportu</string>
+    <string name="diag_attach_title">Dołącz tę wiadomość</string>
+    <string name="diag_attach_preview_label">Dokładnie ta treść zostanie zapisana:</string>
+    <string name="diag_attach_show_digits">Pokaż cyfry</string>
+    <string name="diag_attach_warning">Nazwy, imiona, nazwiska, linki, adresy e-mail i liczby zapisane słownie nie są maskowane. Nadawca nie jest dodawany, ale treść może go wskazywać.</string>
+    <string name="diag_attach_add">Dodaj</string>
+    <string name="diag_attach_replace_title">Zastąpić dołączoną wiadomość?</string>
+    <string name="diag_attach_replace_message">Wiadomość już dołączona do raportu zostanie usunięta, a ta zajmie jej miejsce.</string>
+    <string name="diag_attach_replace_confirm">Zastąp</string>
+    <string name="diag_attach_added">Wiadomość dodana do raportu diagnostycznego</string>
+    <string name="diag_attach_add_failed">Nie udało się dodać wiadomości do raportu</string>
+</resources>
