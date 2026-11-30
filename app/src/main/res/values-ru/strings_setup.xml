@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Не сейчас</string>
     <string name="setup_checklist_step_contacts">Разрешите доступ к контактам</string>
     <string name="setup_checklist_step_battery">Необязательно: разрешите uMessage работать в фоновом режиме</string>
+    <string name="setup_battery_managed">Android не сообщает об ограничении батареи для uMessage. На этом телефоне нет настройки батареи, которую нужно менять для приложения сообщений по умолчанию.</string>
+    <string name="setup_status_nothing_to_do">Менять нечего</string>
+    <string name="setup_exact_alarm_title">Будильники и напоминания</string>
+    <string name="setup_exact_alarm_body">Разрешите точные будильники, чтобы запланированные сообщения и напоминания не опаздывали.</string>
 </resources>

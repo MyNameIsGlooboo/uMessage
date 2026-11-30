@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Nanti saja</string>
     <string name="setup_checklist_step_contacts">Izinkan akses kontak</string>
     <string name="setup_checklist_step_battery">Opsional: izinkan uMessage berjalan di latar belakang</string>
+    <string name="setup_battery_managed">Android tidak melaporkan batas baterai untuk uMessage. Di ponsel ini tidak ada pengaturan baterai yang perlu diubah untuk aplikasi pesan default.</string>
+    <string name="setup_status_nothing_to_do">Tidak ada yang perlu diubah</string>
+    <string name="setup_exact_alarm_title">Alarm &amp; pengingat</string>
+    <string name="setup_exact_alarm_body">Izinkan alarm tepat waktu agar pesan terjadwal dan pengingat tidak terlambat.</string>
 </resources>

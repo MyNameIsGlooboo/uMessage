@@ -205,6 +205,28 @@ class OemHelperTest {
     }
 
     @Test
+    fun samsungBatteryIsManagedOnlyWhenEveryConditionHolds() {
+        val noLimit = BackgroundStatus(
+            ignoringBatteryOptimizations = false,
+            backgroundRestricted = false,
+            restrictedBucket = false,
+        )
+        fun managed(
+            oem: Oem = Oem.SAMSUNG,
+            sdk: Int = 36,
+            isDefault: Boolean = true,
+            status: BackgroundStatus = noLimit,
+        ) = OemHelper.samsungBatteryManaged(oem, sdk, isDefault, status)
+
+        assertThat(managed()).isTrue()
+        assertThat(managed(oem = Oem.OTHER)).isFalse()
+        assertThat(managed(sdk = 35)).isFalse()
+        assertThat(managed(isDefault = false)).isFalse()
+        assertThat(managed(status = noLimit.copy(backgroundRestricted = true))).isFalse()
+        assertThat(managed(status = noLimit.copy(restrictedBucket = true))).isFalse()
+    }
+
+    @Test
     fun backgroundStatusReadsThePowerAllowlist() {
         val power = context.getSystemService(Context.POWER_SERVICE) as android.os.PowerManager
         shadowOf(power).setIgnoringBatteryOptimizations(context.packageName, true)

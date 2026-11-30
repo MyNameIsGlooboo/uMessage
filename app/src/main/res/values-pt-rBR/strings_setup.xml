@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Agora não</string>
     <string name="setup_checklist_step_contacts">Permita o acesso aos contatos</string>
     <string name="setup_checklist_step_battery">Opcional: permita que o uMessage funcione em segundo plano</string>
+    <string name="setup_battery_managed">O Android não informa nenhum limite de bateria para o uMessage. Neste celular não há nenhuma configuração de bateria para mudar no app de mensagens padrão.</string>
+    <string name="setup_status_nothing_to_do">Nada para mudar</string>
+    <string name="setup_exact_alarm_title">Alarmes e lembretes</string>
+    <string name="setup_exact_alarm_body">Permita alarmes exatos para que mensagens agendadas e lembretes não atrasem.</string>
 </resources>

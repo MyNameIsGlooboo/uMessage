@@ -2,6 +2,7 @@ package com.glooboo.umessage.ui.setup
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import com.glooboo.umessage.BuildConfig
 import com.glooboo.umessage.R
 import com.glooboo.umessage.helpers.OemHelper
 import com.glooboo.umessage.helpers.OemStepKind
@@ -53,6 +55,7 @@ import com.glooboo.umessage.ui.onboarding.OemStepsSection
 import com.glooboo.umessage.ui.onboarding.OnboardingActivity
 import com.glooboo.umessage.ui.onboarding.openAppSettings
 import com.glooboo.umessage.ui.theme.success
+import org.fossify.commons.extensions.openRequestExactAlarmSettings
 
 
 @Composable
@@ -94,15 +97,20 @@ fun SetupPage(modifier: Modifier = Modifier) {
         requestPermissions = asker::request,
         requestDefaultSms = { requestDefaultSms(context, roleDenied) { roleLauncher.launch(it) } },
         openNotifications = { openNotifications(context, it) },
+        openExactAlarm = { openExactAlarmSettings(context) },
     )
-    val batteryOpen = refresh.let { batteryStepOpen(context) }
-    SetupBody(buildSetupRows(context, live, actions), batteryOpen, refresh, modifier)
+    val batteryState = refresh.let {
+        OemHelper.stateOf(OemStepKind.IGNORE_BATTERY, OemHelper.backgroundStatus(context), false)
+    }
+    val batteryOpen = batteryState != StepState.DONE_VERIFIED && batteryState != StepState.NOTHING_TO_DO
+    SetupBody(
+        rows = buildSetupRows(context, live, actions),
+        batteryOpen = batteryOpen,
+        batteryManaged = batteryState == StepState.NOTHING_TO_DO,
+        refresh = refresh,
+        modifier = modifier,
+    )
 }
-
-/** The optional battery card is open until Android reports uMessage as unrestricted. */
-private fun batteryStepOpen(context: Context): Boolean =
-    OemHelper.stateOf(OemStepKind.IGNORE_BATTERY, OemHelper.backgroundStatus(context), false) !=
-        StepState.DONE_VERIFIED
 
 private fun requestDefaultSms(context: Context, denied: Boolean, launch: (Intent) -> Unit) {
     val intent = if (denied) null else OnboardingActivity.defaultSmsRequestIntent(context)
@@ -115,9 +123,22 @@ private fun openNotifications(context: Context, block: NotificationsBlock?) {
     if (runCatching { context.startActivity(intent) }.isFailure) context.openAppSettings()
 }
 
+/** Opens "Alarms & reminders"; when that page is missing, the app details page instead. */
+private fun openExactAlarmSettings(context: Context) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val opened = runCatching { context.openRequestExactAlarmSettings(BuildConfig.APPLICATION_ID) }.isSuccess
+    if (!opened) context.openAppSettings()
+}
+
 
 @Composable
-private fun SetupBody(rows: List<SetupRowUi>, batteryOpen: Boolean, refresh: Int, modifier: Modifier = Modifier) {
+private fun SetupBody(
+    rows: List<SetupRowUi>,
+    batteryOpen: Boolean,
+    batteryManaged: Boolean,
+    refresh: Int,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier.padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -146,11 +167,13 @@ private fun SetupBody(rows: List<SetupRowUi>, batteryOpen: Boolean, refresh: Int
         SetupHeading(stringResource(R.string.setup_group_permissions))
         rows.forEach { SetupRowCard(it) }
         SetupHeading(stringResource(R.string.onb_oem_title))
-        Text(
-            stringResource(R.string.ux8f_onb_battery_body),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        if (!batteryManaged) {
+            Text(
+                stringResource(R.string.ux8f_onb_battery_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
         OemStepsSection(refresh, showStatus = true)
         Text(
             stringResource(R.string.onb_oem_manual_hint),
@@ -177,6 +200,7 @@ private fun statusText(mark: SetupMark, optional: Boolean): Int = when (mark) {
     SetupMark.NOT_DONE -> if (optional) R.string.setup_status_optional else R.string.oem2_state_todo
     SetupMark.CANNOT_CHECK -> R.string.setup_status_unknown
     SetupMark.MARKED_BY_YOU -> R.string.oem2_state_marked
+    SetupMark.NOTHING_TO_DO -> R.string.setup_status_nothing_to_do
 }
 
 @Composable
@@ -219,7 +243,7 @@ private fun SetupRowCard(row: SetupRowUi) {
                 val color = MaterialTheme.colorScheme.let { if (row.unavailable) it.onSurfaceVariant else it.error }
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = color)
             }
-            if (!done && !row.unavailable) {
+            if (!done && !row.unavailable && row.mark != SetupMark.NOTHING_TO_DO) {
                 Button(onClick = row.onAction, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(row.actionRes))
                 }

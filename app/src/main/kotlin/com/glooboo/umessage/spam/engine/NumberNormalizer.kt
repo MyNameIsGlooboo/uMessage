@@ -19,6 +19,15 @@ class NumberNormalizer(private val regionProvider: () -> String) {
         return NumberNormalizer { fixed }
     }
 
+    /**
+     * Like [frozen], but a region provider that throws makes this call throw too, so a bulk load can fail instead of
+     * building an index with no region. A blank region is not an error, same as [frozen].
+     */
+    fun frozenStrict(): NumberNormalizer {
+        val fixed = regionProvider().trim().uppercase()
+        return NumberNormalizer { fixed }
+    }
+
     /** E.164 for phone numbers, digits for short codes, upper-case for alphanumeric sender ids. */
     fun normalize(raw: String): String {
         val value = raw.trim()
@@ -126,47 +135,62 @@ class NumberNormalizer(private val regionProvider: () -> String) {
         }
     }
 
-    private class Parsed(
+    internal class Parsed(
         val senderId: String?,
         /** Null when the number's country is unknown. */
         val countryCode: Int?,
         /** National significant number when the country is known, else all the digits. */
         val national: String,
         val digits: String,
-        /** Digits of the national format (e.g. 05550001234), when known. */
-        val nationalFormat: String?,
+        /** Builds the digits of the national format (e.g. 05550001234) only when it is asked for. */
+        private val nationalFormatOf: (() -> String?)?,
+        /** Whether libphonenumber accepts the parsed number in its region, computed only when asked. */
+        private val validNumberOf: (() -> Boolean)?,
     ) {
+        /** Digits of the national format (e.g. 05550001234), when known. */
+        val nationalFormat: String? by lazy { nationalFormatOf?.invoke() }
+        /** True when the number is a valid number of the region it was read in (what normalize() formats). */
+        val isValidNumber: Boolean by lazy { validNumberOf?.invoke() == true }
         val key: String get() = senderId ?: if (countryCode != null) "+$countryCode$national" else digits
     }
 
-    private fun parse(raw: String): Parsed? {
+    internal fun parse(raw: String): Parsed? {
         val value = raw.trim()
         if (value.isEmpty()) return null
-        if (isSenderId(value)) return Parsed(value.uppercase(), null, "", "", null)
+        if (isSenderId(value)) return Parsed(value.uppercase(), null, "", "", null, null)
         val cleaned = cleanDigits(value)
-        if (cleaned.isEmpty()) return Parsed(value.uppercase(), null, "", "", null)
+        if (cleaned.isEmpty()) return Parsed(value.uppercase(), null, "", "", null, null)
         val digits = cleaned.removePrefix("+")
         val international = cleaned.startsWith("+")
-        val region = if (international) null else region() ?: return Parsed(null, null, digits, digits, null)
+        val region = if (international) null else region() ?: return Parsed(null, null, digits, digits, null, null)
         val number: PhoneNumber = try {
             util.parse(cleaned, region)
         } catch (_: NumberParseException) {
             // Keep the + so an unknown country code never equals a short code with the same digits.
-            return Parsed(null, null, digits, cleaned, null)
+            return Parsed(null, null, digits, cleaned, null, null)
         }
         if (!international) {
             val reason = util.isPossibleNumberWithReason(number)
             if (reason != PhoneNumberUtil.ValidationResult.IS_POSSIBLE &&
                 reason != PhoneNumberUtil.ValidationResult.IS_POSSIBLE_LOCAL_ONLY
             ) {
-                return Parsed(null, null, digits, digits, null)
+                // Validity is kept for the region aliases: they follow what normalize() would format.
+                return Parsed(null, null, digits, digits, null) { util.isValidNumber(number) }
             }
         }
         val national = util.getNationalSignificantNumber(number)
-        val nationalFormat = runCatching {
-            util.format(number, PhoneNumberUtil.PhoneNumberFormat.NATIONAL).filter { it.isDigit() }
-        }.getOrNull()?.ifEmpty { null }
-        return Parsed(null, number.countryCode, national, digits, nationalFormat)
+        return Parsed(
+            senderId = null,
+            countryCode = number.countryCode,
+            national = national,
+            digits = digits,
+            nationalFormatOf = {
+                runCatching {
+                    util.format(number, PhoneNumberUtil.PhoneNumberFormat.NATIONAL).filter { it.isDigit() }
+                }.getOrNull()?.ifEmpty { null }
+            },
+            validNumberOf = { util.isValidNumber(number) },
+        )
     }
 
     private companion object {

@@ -50,7 +50,10 @@ import java.util.concurrent.atomic.AtomicInteger
 
 fun defaultRegion(context: Context): String {
     val telephony = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
-    val candidates = listOf(telephony?.simCountryIso, telephony?.networkCountryIso, Locale.getDefault().country)
+    val sim = telephony?.simCountryIso
+    // The network country is asked only when the SIM has none, so a SIM with a country costs one lookup.
+    val network = if (sim.isNullOrBlank()) telephony?.networkCountryIso else null
+    val candidates = listOf(sim, network, Locale.getDefault().country)
     return candidates.firstOrNull { !it.isNullOrBlank() }?.uppercase() ?: "US"
 }
 
@@ -76,8 +79,17 @@ class SystemContactChecker(
     @Volatile private var privateCache: ContactNumberIndex<Unit>? = null
     @Volatile private var privateCacheLoadedAt = 0L
 
+    // One load per cache at a time. A change bumps the version without the lock (the observer is on the main
+    // thread), so a load that was running then is returned but not cached.
+    private val contactsLock = Any()
+    private val privateLock = Any()
+    @Volatile private var contactsVersion = 0L
+    @Volatile private var privateVersion = 0L
+
     private val observer = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
+            contactsVersion++
+            privateVersion++
             cache = null
             privateCache = null
         }
@@ -139,6 +151,8 @@ class SystemContactChecker(
     fun close() {
         runCatching { appContext.contentResolver.unregisterContentObserver(observer) }
         runCatching { appContext.contentResolver.unregisterContentObserver(sentObserver) }
+        contactsVersion++
+        privateVersion++
         cache = null
         privateCache = null
         sentCache = null
@@ -164,9 +178,11 @@ class SystemContactChecker(
         changedMessages.clear()
         val raw = loadSentSmsAddresses() ?: return null
         raw += loadSentMmsAddresses()
+        // The initial fill reads the region once; later applyChangedMessages adds and lookups stay live.
+        val fill = normalizer.frozen()
         val index = ContactNumberIndex<Unit>(normalizer, plausibleRegions(appContext))
-        raw.forEach { index.add(it, Unit) }
-        return SentAddresses(raw.mapTo(HashSet()) { normalizer.normalize(it) }, index).also { sentCache = it }
+        raw.forEach { index.add(it, Unit, fill) }
+        return SentAddresses(raw.mapTo(HashSet()) { fill.normalize(it) }, index).also { sentCache = it }
     }
 
     /**
@@ -346,12 +362,17 @@ class SystemContactChecker(
      */
     private fun inPrivateContacts(address: String): Boolean = privateNumbers()?.contains(address) ?: false
 
-    private fun privateNumbers(): ContactNumberIndex<Unit>? {
+    private fun privateNumbers(): ContactNumberIndex<Unit>? = synchronized(privateLock) {
         val cached = privateCache
         if (cached != null && System.currentTimeMillis() - privateCacheLoadedAt < PRIVATE_CONTACTS_MAX_AGE_MS) return cached
+        val version = privateVersion
         val loaded = runCatching {
             appContext.getMyContactsCursor(favoritesOnly = false, withPhoneNumbersOnly = true).use { cursor ->
-                val index = ContactNumberIndex<Unit>(normalizer, plausibleRegions(appContext))
+                val index = ContactNumberIndex<Unit>(
+                    normalizer,
+                    plausibleRegions(appContext),
+                    normalizer.frozenStrict(),
+                )
                 if (cursor == null) return@use index // no private contacts app: nothing to find, ask again later
                 MyContactsContentProvider.getSimpleContacts(appContext, cursor).forEach { contact ->
                     contact.phoneNumbers.forEach { phone ->
@@ -362,23 +383,41 @@ class SystemContactChecker(
                 index
             }
         }.getOrNull() ?: return null
-        privateCacheLoadedAt = System.currentTimeMillis()
-        privateCache = loaded
+        if (version == privateVersion) {
+            privateCacheLoadedAt = System.currentTimeMillis()
+            privateCache = loaded
+            // A change that fired during the load cleared it before our write; keep it out of the cache.
+            if (version != privateVersion) {
+                privateCacheLoadedAt = 0L
+                privateCache = null
+            }
+        } else {
+            privateCache = null
+        }
         return loaded
     }
 
     /** All contact numbers. Null when they could not be read (no permission, provider error). */
-    private fun numbers(): ContactNumberIndex<Unit>? {
+    private fun numbers(): ContactNumberIndex<Unit>? = synchronized(contactsLock) {
+        // A waiting caller reloads after a failed or invalidated load; that is accepted.
         cache?.let { return it }
-        val loaded = loadNumbers()
-        if (loaded != null) cache = loaded
+        val version = contactsVersion
+        val loaded = loadNumbers() ?: return null
+        if (version == contactsVersion) {
+            cache = loaded
+            if (version != contactsVersion) cache = null
+        }
         return loaded
     }
 
     private fun loadNumbers(): ContactNumberIndex<Unit>? {
         if (!hasContactsPermission()) return null
         return runCatching {
-            val result = ContactNumberIndex<Unit>(normalizer, plausibleRegions(appContext))
+            val result = ContactNumberIndex<Unit>(
+                normalizer,
+                plausibleRegions(appContext),
+                normalizer.frozenStrict(),
+            )
             // A null cursor means the provider could not be reached: that is a failed read, not "no contacts".
             val cursor = appContext.contentResolver.query(
                 ContactsContract.CommonDataKinds.Phone.CONTENT_URI,

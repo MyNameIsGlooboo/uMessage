@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">稍後再說</string>
     <string name="setup_checklist_step_contacts">允許存取聯絡人</string>
     <string name="setup_checklist_step_battery">選用：讓uMessage在背景執行</string>
+    <string name="setup_battery_managed">Android 未回報 uMessage 有電池限制。此手機沒有需要為預設訊息應用程式變更的電池設定。</string>
+    <string name="setup_status_nothing_to_do">無需變更</string>
+    <string name="setup_exact_alarm_title">鬧鐘與提醒</string>
+    <string name="setup_exact_alarm_body">允許精確鬧鐘，讓排程訊息與提醒不會延遲。</string>
 </resources>

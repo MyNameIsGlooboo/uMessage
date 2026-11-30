@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">ليس الآن</string>
     <string name="setup_checklist_step_contacts">اسمح بالوصول إلى جهات الاتصال</string>
     <string name="setup_checklist_step_battery">اختياري: اسمح بتشغيل uMessage في الخلفية</string>
+    <string name="setup_battery_managed">لا يُبلغ Android عن أي حد للبطارية لتطبيق uMessage. لا يوجد في هذا الهاتف إعداد بطارية يجب تغييره لتطبيق المراسلة الافتراضي.</string>
+    <string name="setup_status_nothing_to_do">لا شيء لتغييره</string>
+    <string name="setup_exact_alarm_title">المنبّهات والتذكيرات</string>
+    <string name="setup_exact_alarm_body">اسمح بالمنبّهات الدقيقة حتى لا تتأخر الرسائل المجدولة والتذكيرات.</string>
 </resources>

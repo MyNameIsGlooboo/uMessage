@@ -20,4 +20,8 @@
     <string name="setup_banner_dismiss">Not now</string>
     <string name="setup_checklist_step_contacts">Allow contacts</string>
     <string name="setup_checklist_step_battery">Optional: let uMessage run in the background</string>
+    <string name="setup_battery_managed">Android reports no battery limit on uMessage. This phone has no battery setting to change for the default messaging app.</string>
+    <string name="setup_status_nothing_to_do">Nothing to change</string>
+    <string name="setup_exact_alarm_title">Alarms &amp; reminders</string>
+    <string name="setup_exact_alarm_body">Allow exact alarms so scheduled messages and reminders are not late.</string>
 </resources>

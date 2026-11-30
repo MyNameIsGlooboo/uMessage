@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Nie teraz</string>
     <string name="setup_checklist_step_contacts">Zezwól na dostęp do kontaktów</string>
     <string name="setup_checklist_step_battery">Opcjonalnie: zezwól uMessage na działanie w tle</string>
+    <string name="setup_battery_managed">Android nie zgłasza limitu baterii dla uMessage. Na tym telefonie nie ma ustawienia baterii do zmiany dla domyślnej aplikacji do wiadomości.</string>
+    <string name="setup_status_nothing_to_do">Nic do zmiany</string>
+    <string name="setup_exact_alarm_title">Alarmy i przypomnienia</string>
+    <string name="setup_exact_alarm_body">Zezwól na dokładne alarmy, aby zaplanowane wiadomości i przypomnienia nie były spóźnione.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.glooboo.umessage.ui.setup
 
 import com.glooboo.umessage.helpers.BackgroundStatus
+import com.glooboo.umessage.helpers.OemHelper
 import com.glooboo.umessage.helpers.OemStepKind
 import com.glooboo.umessage.helpers.StepState
 import org.junit.Assert.assertEquals
@@ -75,6 +76,23 @@ class SetupStatusTest {
             SetupMark.NOT_DONE,
             oemStepMark(OemStepKind.VIVO_BACKGROUND, StepState.NOT_DONE, bucket, markedByUser = false),
         )
+    }
+
+    @Test
+    fun `a managed Samsung battery is nothing to do, not verified done`() {
+        val managed = free.copy(samsungBatteryManaged = true)
+        assertEquals(StepState.NOTHING_TO_DO, OemHelper.stateOf(OemStepKind.IGNORE_BATTERY, managed, false))
+        assertEquals(
+            SetupMark.NOTHING_TO_DO,
+            oemStepMark(OemStepKind.IGNORE_BATTERY, StepState.NOTHING_TO_DO, managed, markedByUser = false),
+        )
+    }
+
+    @Test
+    fun `the exact alarm row is hidden before Android 12 and follows Android after`() {
+        assertEquals(ExactAlarmRow.HIDDEN, exactAlarmRowState(sdkInt = 30, canScheduleExactAlarms = false))
+        assertEquals(ExactAlarmRow.DONE, exactAlarmRowState(sdkInt = 31, canScheduleExactAlarms = true))
+        assertEquals(ExactAlarmRow.NOT_DONE, exactAlarmRowState(sdkInt = 31, canScheduleExactAlarms = false))
     }
 
     @Test

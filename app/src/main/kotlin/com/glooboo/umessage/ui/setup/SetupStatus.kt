@@ -1,5 +1,6 @@
 package com.glooboo.umessage.ui.setup
 
+import android.os.Build
 import com.glooboo.umessage.helpers.BackgroundStatus
 import com.glooboo.umessage.helpers.OemStepKind
 import com.glooboo.umessage.helpers.StepCheck
@@ -7,9 +8,10 @@ import com.glooboo.umessage.helpers.StepState
 
 /**
  * What the Setup screen says about one step. Only [DONE] is verified by Android; [MARKED_BY_YOU] is the user's word
- * for a step Android cannot report, and [CANNOT_CHECK] is such a step they have not marked.
+ * for a step Android cannot report, and [CANNOT_CHECK] is such a step they have not marked. [NOTHING_TO_DO] is a step
+ * Android manages by itself: not verified, not a problem.
  */
-enum class SetupMark { DONE, NOT_DONE, CANNOT_CHECK, MARKED_BY_YOU }
+enum class SetupMark { DONE, NOT_DONE, CANNOT_CHECK, MARKED_BY_YOU, NOTHING_TO_DO }
 
 /** A step Android can report (a permission, the default SMS role, notifications): done or not done. */
 fun checkableMark(done: Boolean): SetupMark = if (done) SetupMark.DONE else SetupMark.NOT_DONE
@@ -23,12 +25,22 @@ fun oemStepMark(kind: OemStepKind, state: StepState, status: BackgroundStatus, m
     when (state) {
         StepState.DONE_VERIFIED -> SetupMark.DONE
         StepState.DONE_BY_USER -> SetupMark.MARKED_BY_YOU
+        StepState.NOTHING_TO_DO -> SetupMark.NOTHING_TO_DO
         StepState.NOT_DONE -> {
             val limited = status.backgroundRestricted || status.restrictedBucket
             val knownNotDone = kind.check == StepCheck.VERIFIED || markedByUser || (kind.backgroundLimit && limited)
             if (knownNotDone) SetupMark.NOT_DONE else SetupMark.CANNOT_CHECK
         }
     }
+
+/** The exact-alarm Setup row: absent before Android 12; done when Android allows exact alarms, otherwise offered. */
+enum class ExactAlarmRow { HIDDEN, DONE, NOT_DONE }
+
+fun exactAlarmRowState(sdkInt: Int, canScheduleExactAlarms: Boolean): ExactAlarmRow = when {
+    sdkInt < Build.VERSION_CODES.S -> ExactAlarmRow.HIDDEN
+    canScheduleExactAlarms -> ExactAlarmRow.DONE
+    else -> ExactAlarmRow.NOT_DONE
+}
 
 /** One row of the Setup screen, reduced to what its summary needs. */
 data class SetupRowState(val mark: SetupMark, val required: Boolean)

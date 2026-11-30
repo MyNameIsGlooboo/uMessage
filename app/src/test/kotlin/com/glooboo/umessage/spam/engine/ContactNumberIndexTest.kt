@@ -2,6 +2,7 @@ package com.glooboo.umessage.spam.engine
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** DL-24: a stranger whose number shares the last 9 digits with a contact must not be taken for that contact. */
@@ -58,6 +59,23 @@ class ContactNumberIndexTest {
         assertEquals("Operator", book.find("HomeTel"))
         assertNull(book.find("MCI"))
         assertNull(book.find(""))
+    }
+
+    @Test fun bulkAddReadsRegionOnceAndLaterFindUsesTheLiveRegion() {
+        var region = "GB"
+        var calls = 0
+        val live = NumberNormalizer { calls++; region }
+        val book = ContactNumberIndex<String>(live, listOf("US"), live.frozen())
+        assertEquals(1, calls)
+        book.add("07700 900123", "Dad")
+        assertEquals("adds never ask for the region again", 1, calls)
+
+        calls = 0
+        assertEquals("Dad", book.find("07700900123"))
+        assertTrue("find asks the live region", calls > 0)
+
+        region = "DE"
+        assertNull("the live region no longer matches the GB number", book.find("07700900123"))
     }
 
     @Test fun replaceDecidesWhichValueWins() {

@@ -837,7 +837,7 @@
     <ID>ReturnCount:MessagesWriter.kt$MessagesWriter$fun writeSmsMessage(smsBackup: SmsBackup): WriteResult</ID>
     <ID>ReturnCount:MessagesWriter.kt$MessagesWriter$private fun writeMms(backup: MmsBackup): WriteResult</ID>
     <ID>ReturnCount:MessagesWriter.kt$MessagesWriter$private fun writePartData(uri: Uri, part: MmsPart): String?</ID>
-    <ID>ReturnCount:NumberNormalizer.kt$NumberNormalizer$private fun parse(raw: String): Parsed?</ID>
+    <ID>ReturnCount:NumberNormalizer.kt$NumberNormalizer$internal fun parse(raw: String): Parsed?</ID>
     <ID>ReturnCount:RegexGuard.kt$RegexGuard$private fun check(raw: String): Pair&lt;RegexProblem?, Pattern?&gt;</ID>
     <ID>ReturnCount:RuleLogic.kt$RuleSearch$fun matchesText(values: List&lt;String&gt;, query: String, numeric: Boolean): Boolean</ID>
     <ID>ReturnCount:RuleLogic.kt$RuleTextCodec$private fun decodeV2(line: String): SpamRule?</ID>

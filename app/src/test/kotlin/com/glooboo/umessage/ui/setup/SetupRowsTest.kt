@@ -29,7 +29,9 @@ class SetupRowsTest {
             denied = emptySet(),
             channelProblem = ChannelProblem(NOTIFICATION_CHANNEL_ID, CHANNEL_NAME, issue),
         )
-        return buildSetupRows(app, live, actions).last().note
+        return buildSetupRows(app, live, actions)
+            .first { it.title == app.getString(R.string.onb_perm_notifications) }
+            .note
     }
 
     @Test
@@ -114,6 +116,29 @@ class SetupRowsTest {
         rows.first { it.title == app.getString(R.string.onb_perm_sms) }.onAction()
         assertThat(role).isEqualTo(0)
         assertThat(perms).isEqualTo(1)
+    }
+
+    @Test
+    fun `the exact alarm row is optional and leaves headline and attention unchanged`() {
+        val live = SetupLive(
+            items = emptyList(),
+            isDefault = true,
+            roleDenied = false,
+            block = null,
+            denied = emptySet(),
+            channelProblem = null,
+        )
+        val rows = buildSetupRows(app, live, actions, canScheduleExactAlarms = false)
+        val exact = rows.first { it.title == app.getString(R.string.setup_exact_alarm_title) }
+        assertThat(exact.optional).isTrue()
+        assertThat(exact.mark).isEqualTo(SetupMark.NOT_DONE)
+
+        val withExact = rows.map { it.headlineState() }
+        val withoutExact = rows.filter { it.title != exact.title }.map { it.headlineState() }
+        assertThat(setupHeadline(withExact, optionalOpen = false))
+            .isEqualTo(setupHeadline(withoutExact, optionalOpen = false))
+        assertThat(setupNeedsAttention(withExact, batteryOpen = false))
+            .isEqualTo(setupNeedsAttention(withoutExact, batteryOpen = false))
     }
 
     private companion object {

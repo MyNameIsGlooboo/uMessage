@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">暂不</string>
     <string name="setup_checklist_step_contacts">允许访问联系人</string>
     <string name="setup_checklist_step_battery">可选：允许uMessage在后台运行</string>
+    <string name="setup_battery_managed">Android 未报告 uMessage 有电池限制。此手机没有需要为默认短信应用更改的电池设置。</string>
+    <string name="setup_status_nothing_to_do">无需更改</string>
+    <string name="setup_exact_alarm_title">闹钟和提醒</string>
+    <string name="setup_exact_alarm_body">允许精确闹钟，让定时短信和提醒不会延迟。</string>
 </resources>

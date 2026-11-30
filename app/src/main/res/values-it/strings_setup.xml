@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Non ora</string>
     <string name="setup_checklist_step_contacts">Consenti l\'accesso ai contatti</string>
     <string name="setup_checklist_step_battery">Facoltativo: consenti a uMessage di funzionare in background</string>
+    <string name="setup_battery_managed">Android non segnala alcun limite della batteria per uMessage. Su questo telefono non c\'è alcuna impostazione della batteria da cambiare per l\'app di messaggistica predefinita.</string>
+    <string name="setup_status_nothing_to_do">Niente da cambiare</string>
+    <string name="setup_exact_alarm_title">Sveglie e promemoria</string>
+    <string name="setup_exact_alarm_body">Consenti le sveglie precise così i messaggi programmati e i promemoria non arrivano in ritardo.</string>
 </resources>

@@ -57,9 +57,11 @@ data class BackgroundStatus(
     val backgroundRestricted: Boolean,
     /** UsageStatsManager standby bucket is RESTRICTED (Android 11+), as for Samsung's deep sleeping apps. */
     val restrictedBucket: Boolean,
+    /** Samsung on Android 16+ is the default SMS app and reports no limit: the battery step has nothing to change. */
+    val samsungBatteryManaged: Boolean = false,
 )
 
-enum class StepState { NOT_DONE, DONE_VERIFIED, DONE_BY_USER }
+enum class StepState { NOT_DONE, DONE_VERIFIED, DONE_BY_USER, NOTHING_TO_DO }
 
 /**
  * Detects aggressive-battery OEMs, builds the guide's steps from [OemIntents], opens them and works out which are done.
@@ -166,18 +168,38 @@ object OemHelper {
     /**
      * A step's state. A verified step is done only when Android says so. A user-confirmed step is done when the user
      * marked it, except a background-limit step while Android reports a background limit: that is verifiably not done.
+     * Samsung's read-only battery screen on Android 16+ gives the battery step [StepState.NOTHING_TO_DO].
      */
     fun stateOf(kind: OemStepKind, status: BackgroundStatus, markedByUser: Boolean): StepState {
         val limited = status.backgroundRestricted || status.restrictedBucket
         return when {
-            kind.check == StepCheck.VERIFIED ->
-                if (status.ignoringBatteryOptimizations && !limited) StepState.DONE_VERIFIED else StepState.NOT_DONE
+            kind.check == StepCheck.VERIFIED -> when {
+                kind == OemStepKind.IGNORE_BATTERY && status.samsungBatteryManaged -> StepState.NOTHING_TO_DO
+                status.ignoringBatteryOptimizations && !limited -> StepState.DONE_VERIFIED
+                else -> StepState.NOT_DONE
+            }
 
             kind.backgroundLimit && limited -> StepState.NOT_DONE
             markedByUser -> StepState.DONE_BY_USER
             else -> StepState.NOT_DONE
         }
     }
+
+    /**
+     * Nothing to change: Samsung on Android 16+ is the default SMS app and Android reports no background limit. The
+     * battery screen there is read-only, so the step must not stay "not done". Older Samsung versions keep the old
+     * behaviour because they were not verified.
+     */
+    fun samsungBatteryManaged(
+        oem: Oem,
+        sdkInt: Int,
+        isDefaultSmsApp: Boolean,
+        status: BackgroundStatus,
+    ): Boolean = oem == Oem.SAMSUNG &&
+        sdkInt >= Build.VERSION_CODES.BAKLAVA &&
+        isDefaultSmsApp &&
+        !status.backgroundRestricted &&
+        !status.restrictedBucket
 
     fun backgroundStatus(context: Context): BackgroundStatus {
         val restricted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
@@ -190,10 +212,14 @@ object OemHelper {
         } else {
             null
         }
-        return BackgroundStatus(
+        val base = BackgroundStatus(
             ignoringBatteryOptimizations = isIgnoringBatteryOptimizations(context),
             backgroundRestricted = restricted,
             restrictedBucket = bucket != null && bucket >= STANDBY_BUCKET_RESTRICTED,
+        )
+        val isDefault = DefaultSmsRole.status(context) == DefaultSmsRole.Status.Held
+        return base.copy(
+            samsungBatteryManaged = samsungBatteryManaged(detect(), Build.VERSION.SDK_INT, isDefault, base),
         )
     }
 

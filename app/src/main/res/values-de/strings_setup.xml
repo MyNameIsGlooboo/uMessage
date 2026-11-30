@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Jetzt nicht</string>
     <string name="setup_checklist_step_contacts">Zugriff auf Kontakte erlauben</string>
     <string name="setup_checklist_step_battery">Optional: uMessage im Hintergrund laufen lassen</string>
+    <string name="setup_battery_managed">Android meldet für uMessage keine Akkubeschränkung. Auf diesem Handy gibt es für die Standard-Messaging-App keine Akku-Einstellung zu ändern.</string>
+    <string name="setup_status_nothing_to_do">Nichts zu ändern</string>
+    <string name="setup_exact_alarm_title">Wecker &amp; Erinnerungen</string>
+    <string name="setup_exact_alarm_body">Erlaube exakte Wecker, damit geplante Nachrichten und Erinnerungen nicht verspätet sind.</string>
 </resources>

@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">後で</string>
     <string name="setup_checklist_step_contacts">連絡先の許可</string>
     <string name="setup_checklist_step_battery">任意：uMessageのバックグラウンド動作を許可</string>
+    <string name="setup_battery_managed">AndroidはuMessageのバッテリー制限を報告していません。このスマートフォンには、デフォルトのメッセージアプリで変更するバッテリー設定はありません。</string>
+    <string name="setup_status_nothing_to_do">変更する必要はありません</string>
+    <string name="setup_exact_alarm_title">アラームとリマインダー</string>
+    <string name="setup_exact_alarm_body">正確なアラームを許可すると、予約したメッセージやリマインダーが遅れません。</string>
 </resources>

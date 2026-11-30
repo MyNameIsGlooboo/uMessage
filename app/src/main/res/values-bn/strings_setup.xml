@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">এখন নয়</string>
     <string name="setup_checklist_step_contacts">পরিচিতির অনুমতি দিন</string>
     <string name="setup_checklist_step_battery">ঐচ্ছিক: uMessage-কে ব্যাকগ্রাউন্ডে চলতে দিন</string>
+    <string name="setup_battery_managed">Android uMessage-এর জন্য কোনো ব্যাটারি সীমা রিপোর্ট করছে না। এই ফোনে ডিফল্ট মেসেজিং অ্যাপের জন্য বদলানোর মতো কোনো ব্যাটারি সেটিং নেই।</string>
+    <string name="setup_status_nothing_to_do">বদলানোর কিছু নেই</string>
+    <string name="setup_exact_alarm_title">অ্যালার্ম ও রিমাইন্ডার</string>
+    <string name="setup_exact_alarm_body">সঠিক সময়ের অ্যালার্মের অনুমতি দিন, যাতে নির্ধারিত বার্তা ও রিমাইন্ডারে দেরি না হয়।</string>
 </resources>

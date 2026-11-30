@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">ابھی نہیں</string>
     <string name="setup_checklist_step_contacts">رابطوں تک رسائی کی اجازت دیں</string>
     <string name="setup_checklist_step_battery">اختیاری: uMessage کو پس منظر میں چلنے دیں</string>
+    <string name="setup_battery_managed">Android uMessage کے لیے بیٹری کی کوئی حد نہیں بتاتا۔ اس فون میں ڈیفالٹ میسجنگ ایپ کے لیے بدلنے والی کوئی بیٹری سیٹنگ نہیں ہے۔</string>
+    <string name="setup_status_nothing_to_do">بدلنے کی ضرورت نہیں</string>
+    <string name="setup_exact_alarm_title">الارم اور یاد دہانیاں</string>
+    <string name="setup_exact_alarm_body">درست الارم کی اجازت دیں تاکہ شیڈول شدہ پیغامات اور یاد دہانیاں دیر سے نہ آئیں۔</string>
 </resources>

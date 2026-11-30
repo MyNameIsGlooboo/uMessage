@@ -51,8 +51,11 @@ Log form); `SCHEDULE_EXACT_ALARM` (no form expected, see section 3); `FOREGROUND
   is user-scheduled messaging. `USE_EXACT_ALARM` is not declared.
 - Code: `messaging/ScheduledMessage.kt` (`scheduleMessage`), `messaging/MessageReminders.kt` (`armReminder`),
   `receivers/ScheduledMessageReceiver.kt` and `receivers/RescheduleAlarmsReceiver.kt` (re-arming after boot),
-  `ui/thread/ThreadScheduleUi.kt` (asks once for "Alarms & reminders"), `helpers/NotificationHelper.kt`
+  `ui/thread/ThreadScheduleUi.kt` (asks once for "Alarms & reminders"), `ui/setup/SetupRows.kt` and
+  `ui/setup/SetupPage.kt` (the optional Setup row), `helpers/NotificationHelper.kt`
   (`ACTION_REQUEST_SCHEDULE_EXACT_ALARM`). Without the permission the code already uses `setAndAllowWhileIdle`.
+- Setup row: the "Setup and permissions" page shows an optional "Alarms & reminders" row on Android 12+. It is never
+  a warning and opens the same system setting; scheduled messages still send, possibly late.
 - Google may ask for: a video of scheduling a message for a given time, the exact-alarm setting, the message sending at
   that time.
 - Risk: low. Only `SCHEDULE_EXACT_ALARM` is declared (not `USE_EXACT_ALARM`); the user grants it and Android 14 and
@@ -121,8 +124,9 @@ photo picker is always available without this permission. Nothing leaves the pho
 === Exact alarms (SCHEDULE_EXACT_ALARM; only if Play Console asks) ===
 The user can schedule a text message to be sent at a time they choose, and set a reminder on a message. These are
 user-scheduled events: a message sent late (for example a birthday wish at midnight, or a meeting reminder) fails its
-purpose. The app asks the user to allow "Alarms & reminders" only when they schedule something. If it is not allowed,
-the app uses approximate alarms and still sends. There is no other use of exact alarms.
+purpose. The app asks the user to allow "Alarms & reminders" only when they schedule something. The "Setup and
+permissions" page also shows an optional row for the same setting. If it is not allowed, the app uses approximate
+alarms and still sends. There is no other use of exact alarms.
 
 === Foreground service (FOREGROUND_SERVICE_DATA_SYNC) ===
 uMessage is an SMS app. When the user chooses to export all messages to a file, or restore messages from a backup

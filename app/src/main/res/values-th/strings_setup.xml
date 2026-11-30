@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">ไว้ภายหลัง</string>
     <string name="setup_checklist_step_contacts">อนุญาตให้เข้าถึงรายชื่อติดต่อ</string>
     <string name="setup_checklist_step_battery">ไม่บังคับ: ให้ uMessage ทำงานเบื้องหลัง</string>
+    <string name="setup_battery_managed">Android ไม่ได้รายงานการจำกัดแบตเตอรี่สำหรับ uMessage โทรศัพท์นี้ไม่มีตั้งค่าแบตเตอรี่ให้เปลี่ยนสำหรับแอปส่งข้อความเริ่มต้น</string>
+    <string name="setup_status_nothing_to_do">ไม่มีอะไรต้องเปลี่ยน</string>
+    <string name="setup_exact_alarm_title">นาฬิกาปลุกและการช่วยเตือน</string>
+    <string name="setup_exact_alarm_body">อนุญาตนาฬิกาปลุกแบบแม่นยำ เพื่อให้ข้อความที่ตั้งเวลาและการเตือนไม่มาช้า</string>
 </resources>

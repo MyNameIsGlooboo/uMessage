@@ -567,9 +567,14 @@ private fun StatusRow(ok: Boolean, text: String) {
 
 @Composable
 private fun OemPage(modifier: Modifier, refresh: Int, isDefault: Boolean, permsOk: Boolean) {
+    val context = LocalContext.current
+    val batteryManaged = refresh.let {
+        OemHelper.stateOf(OemStepKind.IGNORE_BATTERY, OemHelper.backgroundStatus(context), false) ==
+            StepState.NOTHING_TO_DO
+    }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         PageTitle(stringResource(R.string.onb_oem_title))
-        PageBody(stringResource(R.string.ux8f_onb_battery_body))
+        if (!batteryManaged) PageBody(stringResource(R.string.ux8f_onb_battery_body))
         OemStepsSection(refresh)
         Text(
             stringResource(R.string.onb_oem_manual_hint),
@@ -608,7 +613,7 @@ internal fun OemStepsSection(refresh: Int, showStatus: Boolean = false) {
     val status = refresh.let { OemHelper.backgroundStatus(context) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BatteryCard(
-            done = OemHelper.stateOf(battery.kind, status, markedByUser = false) == StepState.DONE_VERIFIED,
+            state = OemHelper.stateOf(battery.kind, status, markedByUser = false),
             showStatus = showStatus,
             onOpen = { OemHelper.launch(context, battery) },
         )
@@ -638,9 +643,12 @@ internal fun OemStepsSection(refresh: Int, showStatus: Boolean = false) {
     }
 }
 
-/** The one card of the last step: a single button until Android reports uMessage as unrestricted. */
+/**
+ * The one card of the last step: a single button until Android reports uMessage as unrestricted. When Android manages
+ * the battery for the default messaging app there is nothing to change, so it shows a neutral line and no button.
+ */
 @Composable
-private fun BatteryCard(done: Boolean, showStatus: Boolean, onOpen: () -> Unit) {
+private fun BatteryCard(state: StepState, showStatus: Boolean, onOpen: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -656,23 +664,36 @@ private fun BatteryCard(done: Boolean, showStatus: Boolean, onOpen: () -> Unit) 
                     modifier = Modifier.padding(bottom = 8.dp),
                 )
             }
-            if (done) {
-                StatusRow(ok = true, text = stringResource(R.string.oem2_state_done))
-            } else {
-                if (showStatus) {
+            when (state) {
+                StepState.DONE_VERIFIED -> StatusRow(ok = true, text = stringResource(R.string.oem2_state_done))
+                StepState.NOTHING_TO_DO -> {
                     Text(
-                        stringResource(R.string.oem2_state_todo),
-                        style = MaterialTheme.typography.labelLarge,
+                        stringResource(R.string.setup_battery_managed),
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp),
                     )
+                    TextButton(onClick = onOpen, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.onb_perm_open_settings))
+                    }
                 }
-                Button(
-                    onClick = onOpen,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp),
-                ) { Text(stringResource(R.string.ux8f_onb_battery_action)) }
+
+                else -> {
+                    if (showStatus) {
+                        Text(
+                            stringResource(R.string.oem2_state_todo),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(bottom = 8.dp),
+                        )
+                    }
+                    Button(
+                        onClick = onOpen,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp),
+                    ) { Text(stringResource(R.string.ux8f_onb_battery_action)) }
+                }
             }
         }
     }
@@ -731,6 +752,7 @@ private fun OemStepCard(
 private fun oemStateText(state: StepState, stillLimited: Boolean, unknown: Boolean): Int = when {
     state == StepState.DONE_VERIFIED -> R.string.oem2_state_done
     state == StepState.DONE_BY_USER -> R.string.oem2_state_marked
+    state == StepState.NOTHING_TO_DO -> R.string.setup_status_nothing_to_do
     stillLimited -> R.string.oem2_state_limited
     unknown -> R.string.setup_status_unknown
     else -> R.string.oem2_state_todo
@@ -739,7 +761,7 @@ private fun oemStateText(state: StepState, stillLimited: Boolean, unknown: Boole
 @Composable
 private fun oemStateColor(state: StepState, stillLimited: Boolean): Color = when {
     stillLimited -> MaterialTheme.colorScheme.error
-    state == StepState.NOT_DONE -> MaterialTheme.colorScheme.onSurfaceVariant
+    state == StepState.NOT_DONE || state == StepState.NOTHING_TO_DO -> MaterialTheme.colorScheme.onSurfaceVariant
     else -> MaterialTheme.colorScheme.success
 }
 
@@ -757,7 +779,7 @@ private fun OemStateMark(state: StepState) {
             Icon(Symbols.Check, null, tint = success, modifier = Modifier.size(16.dp))
         }
 
-        StepState.NOT_DONE -> Unit
+        StepState.NOT_DONE, StepState.NOTHING_TO_DO -> Unit
     }
 }
 
@@ -778,7 +800,7 @@ private fun OemStepAction(state: StepState, title: String, onOpen: () -> Unit, o
             ) { Text(stringResource(R.string.oem2_undo)) }
         }
 
-        StepState.DONE_VERIFIED -> Unit
+        StepState.DONE_VERIFIED, StepState.NOTHING_TO_DO -> Unit
     }
 }
 

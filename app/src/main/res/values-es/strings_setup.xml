@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Ahora no</string>
     <string name="setup_checklist_step_contacts">Permitir acceso a los contactos</string>
     <string name="setup_checklist_step_battery">Opcional: permite que uMessage funcione en segundo plano</string>
+    <string name="setup_battery_managed">Android no informa de ningún límite de batería para uMessage. En este teléfono no hay ningún ajuste de batería que cambiar para la app de mensajería predeterminada.</string>
+    <string name="setup_status_nothing_to_do">Nada que cambiar</string>
+    <string name="setup_exact_alarm_title">Alarmas y recordatorios</string>
+    <string name="setup_exact_alarm_body">Permite las alarmas exactas para que los mensajes programados y los recordatorios no se retrasen.</string>
 </resources>

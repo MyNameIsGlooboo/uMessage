@@ -20,4 +20,8 @@
     <string name="setup_banner_dismiss">فعلاً نه</string>
     <string name="setup_checklist_step_contacts">دسترسی به مخاطب‌ها را بدهید</string>
     <string name="setup_checklist_step_battery">اختیاری: اجازه بدهید uMessage در پس‌زمینه کار کند</string>
+    <string name="setup_battery_managed">گوشی هیچ محدودیت باتری برای uMessage گزارش نمی‌کنه. برای برنامه پیام‌رسان پیش‌فرض، تنظیم باتری‌ای برای تغییر وجود نداره.</string>
+    <string name="setup_status_nothing_to_do">چیزی برای تغییر نیست</string>
+    <string name="setup_exact_alarm_title">زنگ‌ها و یادآورها</string>
+    <string name="setup_exact_alarm_body">اجازه زنگ دقیق رو بدید تا پیام‌های زمان‌بندی‌شده دیر فرستاده نشن و یادآورها دیر نشن.</string>
 </resources>

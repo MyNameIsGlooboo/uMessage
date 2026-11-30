@@ -53,6 +53,13 @@ class BatteryBannerPolicyTest {
     }
 
     @Test
+    fun `a managed Samsung phone keeps the banner until its sleeping step is marked`() {
+        val managed = optimized.copy(samsungBatteryManaged = true)
+        assertTrue(needed(Oem.SAMSUNG, managed))
+        assertFalse(needed(Oem.SAMSUNG, managed, setOf(OemStepKind.SAMSUNG_SLEEPING)))
+    }
+
+    @Test
     fun `every known vendor is covered`() {
         listOf(Oem.XIAOMI, Oem.SAMSUNG, Oem.HUAWEI, Oem.OPPO_FAMILY, Oem.VIVO).forEach { assertTrue(needed(it, free)) }
     }

@@ -15,9 +15,14 @@ class ContactNumberIndex<T>(
      * region changed. Empty (the default) keeps the strict single-region reading.
      */
     otherRegions: Collection<String> = emptyList(),
+    /**
+     * Reader [add] uses, when a bulk load must read the region once ([NumberNormalizer.frozen]); lookups keep
+     * [normalizer], so they still follow the live default region.
+     */
+    private val addReader: NumberNormalizer = normalizer,
 ) {
 
-    private val readers: List<NumberNormalizer> = otherRegions.map { normalizer.withRegion(it) }
+    private val readers: List<NumberNormalizer> = otherRegions.map { addReader.withRegion(it) }
 
     private class Entry<T>(val key: String, val hasCountry: Boolean, var value: T)
 
@@ -28,16 +33,26 @@ class ContactNumberIndex<T>(
 
     /** Adds [value] for [number]. When the number is already there, [replace] decides whether the new value wins. */
     fun add(number: String, value: T, replace: (existing: T) -> Boolean = { false }) {
-        val key = normalizer.comparableKey(number)
+        add(number, value, replace, addReader)
+    }
+
+    /** Adds [value] for [number] read with [reader], for a bulk fill that must read its region once. */
+    internal fun add(number: String, value: T, reader: NumberNormalizer) {
+        add(number, value, { false }, reader)
+    }
+
+    private fun add(number: String, value: T, replace: (existing: T) -> Boolean, reader: NumberNormalizer) {
+        val parsed = reader.parse(number) ?: return
+        val key = parsed.key
         if (key.isEmpty()) return
         val existing = byKey[key]
         if (existing != null) {
             if (replace(existing.value)) existing.value = value
             return
         }
-        val entry = Entry(key, normalizer.hasCountryCode(number), value)
+        val entry = Entry(key, parsed.countryCode != null, value)
         byKey[key] = entry
-        addRegionAliases(number, key, entry)
+        addRegionAliases(number, key, entry, parsed, reader)
         byLastDigits.getOrPut(lastDigits(key)) { mutableListOf() }.add(entry)
     }
 
@@ -45,11 +60,17 @@ class ContactNumberIndex<T>(
      * F12: a number written without a country code only got its country from the default region. In every other
      * plausible region where it is a real number it is findable by that reading too (never over a key that is taken).
      */
-    private fun addRegionAliases(number: String, key: String, entry: Entry<T>) {
-        if (readers.isEmpty() || !normalizer.hasCountryCode(number) || normalizer.isInternationalForm(number)) return
-        for (reader in readers) {
-            if (!reader.normalize(number).startsWith("+")) continue
-            val alias = reader.comparableKey(number)
+    private fun addRegionAliases(
+        number: String,
+        key: String,
+        entry: Entry<T>,
+        parsed: NumberNormalizer.Parsed,
+        reader: NumberNormalizer,
+    ) {
+        if (readers.isEmpty() || parsed.countryCode == null || reader.isInternationalForm(number)) return
+        for (other in readers) {
+            val aliasParsed = other.parse(number)?.takeIf { it.isValidNumber } ?: continue
+            val alias = aliasParsed.key
             if (alias.isNotEmpty() && alias != key) byKey.putIfAbsent(alias, entry)
         }
     }

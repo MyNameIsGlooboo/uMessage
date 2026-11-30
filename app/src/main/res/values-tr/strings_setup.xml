@@ -19,4 +19,8 @@
     <string name="setup_banner_dismiss">Şimdi değil</string>
     <string name="setup_checklist_step_contacts">Kişilere erişime izin verin</string>
     <string name="setup_checklist_step_battery">İsteğe bağlı: uMessage uygulamasının arka planda çalışmasına izin verin</string>
+    <string name="setup_battery_managed">Android, uMessage için pil sınırı bildirmiyor. Bu telefonda varsayılan mesajlaşma uygulaması için değiştirilecek bir pil ayarı yok.</string>
+    <string name="setup_status_nothing_to_do">Değiştirilecek bir şey yok</string>
+    <string name="setup_exact_alarm_title">Alarmlar ve hatırlatıcılar</string>
+    <string name="setup_exact_alarm_body">Zamanlanmış mesajların ve hatırlatıcıların gecikmemesi için kesin alarmlara izin verin.</string>
 </resources>
