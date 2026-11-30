@@ -6,6 +6,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.2] - 2026-12-01
+### Fixed
+- With a large address book, receiving a text could take so long that Android reported the app as not responding, and the text arrived late. Reading contact numbers is now much faster
+- Setup: on Samsung phones with Android 16 or newer, the battery step no longer stays "not done" when the phone offers nothing to change for the default messaging app
+
+### Added
+- Setup: an optional "Alarms & reminders" step for on-time scheduled messages and reminders
+
 ## [1.0.1] - 2026-11-30
 ### Added
 - Diagnostics (Settings > About): a log kept on the phone of what the app did and why (receiving, sending, scheduled messages, notifications, spam decisions, forwarding, backups, crashes). It holds no message text, numbers or names. Nothing is sent: you can view, share, save, turn off or clear it

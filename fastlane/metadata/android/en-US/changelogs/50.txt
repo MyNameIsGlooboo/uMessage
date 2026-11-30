@@ -1,0 +1,3 @@
+• Fixed: with many contacts, new texts could arrive late and the app could stop responding
+• Samsung with Android 16: the battery step in Setup no longer stays "not done" when there is nothing to change
+• Setup now has an "Alarms & reminders" step, so scheduled messages are not late
