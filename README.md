@@ -4,6 +4,8 @@
 
 An Android SMS/MMS app whose main job is to stop spam. uMessage is a full default-SMS-app replacement (Poco, Redmi, Xiaomi, Samsung and any other Android phone) that, out of the box, sorts chats from senders you do not know (not in your contacts, never texted by you) into a Spam list. It has allow and block rules, keyword and regex rules, real dual-SIM support, and it is fully offline: the app does not request the INTERNET permission.
 
+**[Get uMessage on Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless)**, or download the APK from [GitHub Releases](../../releases).
+
 uMessage is a fork of [Fossify Messages](https://github.com/FossifyOrg/Messages) (GPL-3.0).
 
 ## Features
@@ -33,7 +35,9 @@ More screenshots are in [`fastlane/metadata/android/en-US/images/phoneScreenshot
 
 ## Install
 
-uMessage is distributed as an APK on the [GitHub Releases](../../releases) page. A Google Play version is in closed testing. The two are signed with different keys, so one cannot update the other: uninstall one before installing the other.
+The easiest way is [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless). You can also download an APK from the [GitHub Releases](../../releases) page. The two are signed with different keys, so one cannot update the other: uninstall one before installing the other.
+
+To install the APK from GitHub:
 
 1. On your phone, download the latest `.apk` from Releases.
 2. Android blocks the install the first time. Open the prompt's Settings link (or Settings > Apps > Special app access > Install unknown apps), choose your browser or file manager, and enable "Allow from this source". Install the APK; you may turn the option off again afterwards.
@@ -85,7 +89,7 @@ Safety:
 - No RCS. Android gives RCS access only to Google Messages and Samsung's stack; third-party apps cannot send or receive RCS. uMessage handles SMS and MMS only. If messages stop arriving after switching, turn off RCS/chat features in your previous messaging app.
 - uMessage filters texts only. Numbers on Android's own block list are also stopped from calling you, because Android applies that list to calls as well.
 - MMS behaviour depends on your carrier; see the device checklist.
-- Distributed as an APK on GitHub Releases. A Google Play version is in closed testing.
+- Distributed on [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless) and as an APK on GitHub Releases.
 - Translated into 21 languages besides English (including Persian, Arabic and Urdu, right-to-left, and Chinese in Simplified and Traditional). Some translations are machine-made and not yet reviewed by native speakers.
 
 ## Privacy
