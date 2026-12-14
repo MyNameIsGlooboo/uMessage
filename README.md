@@ -4,7 +4,7 @@
 
 An Android SMS/MMS app whose main job is to stop spam. uMessage is a full default-SMS-app replacement (Poco, Redmi, Xiaomi, Samsung and any other Android phone) that, out of the box, sorts chats from senders you do not know (not in your contacts, never texted by you) into a Spam list. It has allow and block rules, keyword and regex rules, real dual-SIM support, and it is fully offline: the app does not request the INTERNET permission.
 
-**[Get uMessage on Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless)**, or download the APK from [GitHub Releases](../../releases).
+**[Get uMessage on Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless)**
 
 uMessage is a fork of [Fossify Messages](https://github.com/FossifyOrg/Messages) (GPL-3.0).
 
@@ -35,15 +35,12 @@ More screenshots are in [`fastlane/metadata/android/en-US/images/phoneScreenshot
 
 ## Install
 
-The easiest way is [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless). You can also download an APK from the [GitHub Releases](../../releases) page. The two are signed with different keys, so one cannot update the other: uninstall one before installing the other.
+Install uMessage from [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless).
 
-To install the APK from GitHub:
-
-1. On your phone, download the latest `.apk` from Releases.
-2. Android blocks the install the first time. Open the prompt's Settings link (or Settings > Apps > Special app access > Install unknown apps), choose your browser or file manager, and enable "Allow from this source". Install the APK; you may turn the option off again afterwards.
-3. Open uMessage and follow the first-run setup. The welcome screen has a language chip (pick your language or keep the phone's) and the choice for unknown senders: **Sort unknown senders into Spam** (recommended) or **Keep everything in Messages**. Two switches sit below it: a quiet notification for each text that goes to Spam (off by default) and a weekly Spam summary (on by default). Spam sorting is not always right, so look at Spam once a week. Spam is kept until you delete it unless you turn on auto-delete later. Tap **Get started**.
-4. Then comes **Allow**: set uMessage as the default SMS app (Android shows a system dialog; choose uMessage) and grant the permissions (Messages, Contacts, Phone state, Notifications; **Allow all** asks for them at once; each one is explained in [PRIVACY.md](PRIVACY.md)). uMessage can only receive and filter messages while it is the default SMS app.
-5. The last step, **Keep uMessage running**: on Xiaomi/Poco/Redmi (HyperOS/MIUI) enable Autostart and set Battery saver to "No restrictions" for uMessage. On Samsung remove uMessage from "Sleeping apps".
+1. Open the Google Play link above on your phone and tap Install.
+2. Open uMessage and follow the first-run setup. The welcome screen has a language chip (pick your language or keep the phone's) and the choice for unknown senders: **Sort unknown senders into Spam** (recommended) or **Keep everything in Messages**. Two switches sit below it: a quiet notification for each text that goes to Spam (off by default) and a weekly Spam summary (on by default). Spam sorting is not always right, so look at Spam once a week. Spam is kept until you delete it unless you turn on auto-delete later. Tap **Get started**.
+3. Then comes **Allow**: set uMessage as the default SMS app (Android shows a system dialog; choose uMessage) and grant the permissions (Messages, Contacts, Phone state, Notifications; **Allow all** asks for them at once; each one is explained in [PRIVACY.md](PRIVACY.md)). uMessage can only receive and filter messages while it is the default SMS app.
+4. The last step, **Keep uMessage running**: on Xiaomi/Poco/Redmi (HyperOS/MIUI) enable Autostart and set Battery saver to "No restrictions" for uMessage. On Samsung remove uMessage from "Sleeping apps".
 
 ## How filtering works
 
@@ -89,7 +86,7 @@ Safety:
 - No RCS. Android gives RCS access only to Google Messages and Samsung's stack; third-party apps cannot send or receive RCS. uMessage handles SMS and MMS only. If messages stop arriving after switching, turn off RCS/chat features in your previous messaging app.
 - uMessage filters texts only. Numbers on Android's own block list are also stopped from calling you, because Android applies that list to calls as well.
 - MMS behaviour depends on your carrier; see the device checklist.
-- Distributed on [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless) and as an APK on GitHub Releases.
+- Distributed on [Google Play](https://play.google.com/store/apps/details?id=com.glooboo.spamless) only.
 - Translated into 21 languages besides English (including Persian, Arabic and Urdu, right-to-left, and Chinese in Simplified and Traditional). Some translations are machine-made and not yet reviewed by native speakers.
 
 ## Privacy
