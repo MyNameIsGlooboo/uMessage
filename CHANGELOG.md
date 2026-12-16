@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 ### Added
 - Attach > Contact now asks how to send the contact: name and number as text you can edit before sending, or a contact file (MMS) as before
+### Fixed
+- Attaching a contact file without the contacts permission no longer closes the app; it shows an error message instead
 
 ## [1.0.2] - 2026-12-01
 ### Fixed

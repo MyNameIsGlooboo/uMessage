@@ -201,7 +201,8 @@ class ThreadAttachmentController(
     /** Attaches the picked contact as a vCard file. */
     fun addContact(contactUri: Uri) {
         ensureBackgroundThread {
-            val contact = ContactsHelper(activity).getContactFromUri(contactUri)
+            // Without the contacts permission the lookup throws a SecurityException.
+            val contact = runCatching { ContactsHelper(activity).getContactFromUri(contactUri) }.getOrNull()
             if (contact == null) {
                 activity.toast(org.fossify.commons.R.string.unknown_error_occurred)
                 return@ensureBackgroundThread
