@@ -78,6 +78,9 @@
     <string name="thread_attach_record_video">Nagraj film</string>
     <string name="thread_attach_file">Plik</string>
     <string name="thread_attach_contact">Kontakt</string>
+    <string name="thread_attach_contact_as_text">Imię i numer jako tekst</string>
+    <string name="thread_attach_contact_as_file">Plik kontaktu (MMS)</string>
+    <string name="thread_contact_nothing_to_send">Ten kontakt nie ma numeru ani adresu e-mail</string>
     <string name="thread_people_confirm">Gotowe</string>
     <string name="thread_people_add_number">Dodaj ten numer</string>
     <string name="thread_people_remove">Usuń %1$s</string>

@@ -72,6 +72,9 @@
     <string name="thread_attach_record_video">บันทึกวิดีโอ</string>
     <string name="thread_attach_file">ไฟล์</string>
     <string name="thread_attach_contact">รายชื่อติดต่อ</string>
+    <string name="thread_attach_contact_as_text">ชื่อและหมายเลขเป็นข้อความ</string>
+    <string name="thread_attach_contact_as_file">ไฟล์รายชื่อติดต่อ (MMS)</string>
+    <string name="thread_contact_nothing_to_send">รายชื่อติดต่อนี้ไม่มีหมายเลขหรืออีเมล</string>
     <string name="thread_people_confirm">เสร็จสิ้น</string>
     <string name="thread_people_add_number">เพิ่มหมายเลขนี้</string>
     <string name="thread_people_remove">นำ %1$s ออก</string>

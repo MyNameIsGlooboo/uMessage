@@ -330,6 +330,12 @@ open class ThreadActivity : ComposeSimpleActivity() {
         }
     }
 
+    private val pickContactAsText = registerForActivityResult(ActivityResultContracts.PickContact()) { uri ->
+        if (uri != null) {
+            attachmentController.contactAsText(uri) { insertOnOwnLine(it) }
+        }
+    }
+
     /** Video and audio recorders return the recording's uri in the result data. */
     private val recordMedia = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val uri = result.data?.data
@@ -355,7 +361,7 @@ open class ThreadActivity : ComposeSimpleActivity() {
     private val location: ThreadLocationController = ThreadLocationController(
         activity = this,
         requestPermission = { launchForResult(locationPermission, LocationSharer.LOCATION_PERMISSIONS) },
-        insert = { insertLocationLink(it) },
+        insert = { insertOnOwnLine(it) },
     )
 
     /** "Save" on an MMS attachment: a document (one attachment) or a folder (several). */
@@ -1569,7 +1575,9 @@ open class ThreadActivity : ComposeSimpleActivity() {
             AttachKind.RecordVideo -> launchCaptureVideoIntent()
             AttachKind.RecordAudio -> launchCaptureAudioIntent()
             AttachKind.File -> launchForResult(pickDocument, "*/*")
-            AttachKind.Contact -> launchForResult(pickContact, null)
+            AttachKind.Contact -> askContactKind()
+            AttachKind.ContactText -> launchForResult(pickContactAsText, null)
+            AttachKind.ContactFile -> launchForResult(pickContact, null)
             AttachKind.Location -> location.start()
             AttachKind.SavedText -> vm.showSavedTexts = true
             AttachKind.Schedule ->
@@ -1588,6 +1596,17 @@ open class ThreadActivity : ComposeSimpleActivity() {
         ) { handleAttach(it) }
     }
 
+    /** TH-22: the Contact entry of the attach sheet asks whether to insert the contact as text or attach a vCard. */
+    private fun askContactKind() {
+        showChoiceDialog(
+            items = listOf(
+                ChoiceItem(getString(R.string.thread_attach_contact_as_text), AttachKind.ContactText),
+                ChoiceItem(getString(R.string.thread_attach_contact_as_file), AttachKind.ContactFile),
+            ),
+            title = getString(R.string.thread_attach_contact),
+        ) { handleAttach(it) }
+    }
+
     private fun launchCapturePhotoIntent() {
         val uri = attachmentController.newCaptureUri()
         // Kept in saved state: the camera often outlives this process on low-memory phones.
@@ -1599,10 +1618,10 @@ open class ThreadActivity : ComposeSimpleActivity() {
         launchForResult(recordMedia, Intent(MediaStore.ACTION_VIDEO_CAPTURE))
     }
 
-    /** The link goes in at the cursor, on its own line; the user reads it and presses Send. */
-    private fun insertLocationLink(link: String) {
+    /** The text goes in at the cursor, on its own line; the user reads it and presses Send. */
+    private fun insertOnOwnLine(text: String) {
         val before = vm.text.text.subSequence(0, vm.text.selection.min)
-        vm.insertAtCursor(LocationSharer.placedAfter(before, link))
+        vm.insertAtCursor(LocationSharer.placedAfter(before, text))
     }
 
     private fun launchCaptureAudioIntent() {

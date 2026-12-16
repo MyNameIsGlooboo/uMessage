@@ -13,6 +13,7 @@ import com.glooboo.umessage.extensions.getFileSizeFromUri
 import com.glooboo.umessage.extensions.isGifMimeType
 import com.glooboo.umessage.extensions.isImageMimeType
 import com.glooboo.umessage.helpers.AudioPlayerManager
+import com.glooboo.umessage.helpers.ContactText
 import com.glooboo.umessage.helpers.FILE_SIZE_NONE
 import com.glooboo.umessage.helpers.ImageCompressor
 import com.glooboo.umessage.models.Attachment
@@ -59,6 +60,7 @@ fun totalTooLarge(sizes: Collection<Long>, limit: Long): Boolean =
  * vCard, removing one, and saving an MMS attachment where the user chose. The picked files live in [vm], so they
  * survive rotation; [onChanged] runs whenever the list changed (the message may switch between SMS and MMS).
  */
+@Suppress("TooManyFunctions")
 class ThreadAttachmentController(
     private val activity: BaseSimpleActivity,
     private val vm: ThreadViewModel,
@@ -217,6 +219,27 @@ class ThreadAttachmentController(
                 } else {
                     activity.toast(org.fossify.commons.R.string.unknown_error_occurred)
                 }
+            }
+        }
+    }
+
+    /** Inserts the picked contact as text in the composer ([onText]); a contact with nothing to send says so. */
+    fun contactAsText(contactUri: Uri, onText: (String) -> Unit) {
+        ensureBackgroundThread {
+            val contact = runCatching { ContactsHelper(activity).getContactFromUri(contactUri) }.getOrNull()
+            if (contact == null) {
+                activity.toast(org.fossify.commons.R.string.unknown_error_occurred)
+                return@ensureBackgroundThread
+            }
+            val text = ContactText.format(
+                contact.getNameToDisplay(),
+                contact.phoneNumbers.map { it.value },
+                contact.emails.map { it.value },
+            )
+            if (text == null) {
+                activity.toast(R.string.thread_contact_nothing_to_send)
+            } else {
+                activity.runOnUiThread { onText(text) }
             }
         }
     }

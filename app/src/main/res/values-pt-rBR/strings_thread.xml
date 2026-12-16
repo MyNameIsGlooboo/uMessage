@@ -74,6 +74,9 @@
     <string name="thread_attach_record_video">Grave um vídeo</string>
     <string name="thread_attach_file">Arquivo</string>
     <string name="thread_attach_contact">Contato</string>
+    <string name="thread_attach_contact_as_text">Nome e número como texto</string>
+    <string name="thread_attach_contact_as_file">Arquivo de contato (MMS)</string>
+    <string name="thread_contact_nothing_to_send">Este contato não tem número nem e-mail</string>
     <string name="thread_people_confirm">Conclua</string>
     <string name="thread_people_add_number">Adicione este número</string>
     <string name="thread_people_remove">Remova %1$s</string>

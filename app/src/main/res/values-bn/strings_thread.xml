@@ -74,6 +74,9 @@
     <string name="thread_attach_record_video">ভিডিও রেকর্ড করুন</string>
     <string name="thread_attach_file">ফাইল</string>
     <string name="thread_attach_contact">পরিচিতি</string>
+    <string name="thread_attach_contact_as_text">নাম ও নম্বর টেক্সট হিসেবে</string>
+    <string name="thread_attach_contact_as_file">পরিচিতির ফাইল (MMS)</string>
+    <string name="thread_contact_nothing_to_send">এই পরিচিতির কোনো নম্বর বা ইমেইল নেই</string>
     <string name="thread_people_confirm">হয়ে গেছে</string>
     <string name="thread_people_add_number">এই নম্বর যোগ করুন</string>
     <string name="thread_people_remove">%1$s-কে সরান</string>

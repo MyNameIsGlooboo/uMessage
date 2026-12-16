@@ -72,6 +72,9 @@
     <string name="thread_attach_record_video">동영상 촬영</string>
     <string name="thread_attach_file">파일</string>
     <string name="thread_attach_contact">연락처</string>
+    <string name="thread_attach_contact_as_text">이름과 번호를 텍스트로</string>
+    <string name="thread_attach_contact_as_file">연락처 파일(MMS)</string>
+    <string name="thread_contact_nothing_to_send">이 연락처에는 번호나 이메일이 없습니다</string>
     <string name="thread_people_confirm">완료</string>
     <string name="thread_people_add_number">이 번호 추가</string>
     <string name="thread_people_remove">%1$s 제외</string>

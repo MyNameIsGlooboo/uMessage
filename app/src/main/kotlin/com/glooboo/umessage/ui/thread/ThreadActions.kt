@@ -19,10 +19,12 @@ enum class SelectionAction {
 
 /**
  * The attach sheet's entries (TH-22): Photo picks pictures and videos, Camera asks photo or video ([TakePhoto] and
- * [RecordVideo] are its two answers).
+ * [RecordVideo] are its two answers). Contact asks to insert the contact as text or attach it as a vCard file
+ * ([ContactText] and [ContactFile] are its two answers).
  */
 enum class AttachKind {
-    Photo, Camera, TakePhoto, RecordVideo, RecordAudio, File, Contact, Location, SavedText, Schedule,
+    Photo, Camera, TakePhoto, RecordVideo, RecordAudio, File, Contact, ContactText, ContactFile,
+    Location, SavedText, Schedule,
 }
 
 /** Everything the thread screen can ask the activity to do. The UI holds no logic beyond layout and gestures. */

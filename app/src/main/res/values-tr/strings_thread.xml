@@ -74,6 +74,9 @@
     <string name="thread_attach_record_video">Video kaydedin</string>
     <string name="thread_attach_file">Dosya</string>
     <string name="thread_attach_contact">Kişi</string>
+    <string name="thread_attach_contact_as_text">Metin olarak ad ve numara</string>
+    <string name="thread_attach_contact_as_file">Kişi dosyası (MMS)</string>
+    <string name="thread_contact_nothing_to_send">Bu kişinin numarası veya e-postası yok</string>
     <string name="thread_people_confirm">Tamam</string>
     <string name="thread_people_add_number">Bu numarayı ekleyin</string>
     <string name="thread_people_remove">Kaldırın: %1$s</string>

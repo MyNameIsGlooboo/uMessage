@@ -72,6 +72,9 @@
     <string name="thread_attach_record_video">录像</string>
     <string name="thread_attach_file">文件</string>
     <string name="thread_attach_contact">联系人</string>
+    <string name="thread_attach_contact_as_text">以文本插入姓名和号码</string>
+    <string name="thread_attach_contact_as_file">联系人文件（MMS）</string>
+    <string name="thread_contact_nothing_to_send">此联系人没有号码或邮箱</string>
     <string name="thread_people_confirm">完成</string>
     <string name="thread_people_add_number">添加此号码</string>
     <string name="thread_people_remove">移除%1$s</string>

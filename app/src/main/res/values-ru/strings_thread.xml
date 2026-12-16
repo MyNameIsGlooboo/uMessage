@@ -78,6 +78,9 @@
     <string name="thread_attach_record_video">Записать видео</string>
     <string name="thread_attach_file">Файл</string>
     <string name="thread_attach_contact">Контакт</string>
+    <string name="thread_attach_contact_as_text">Имя и номер текстом</string>
+    <string name="thread_attach_contact_as_file">Файл контакта (MMS)</string>
+    <string name="thread_contact_nothing_to_send">У этого контакта нет номера или эл. почты</string>
     <string name="thread_people_confirm">Готово</string>
     <string name="thread_people_add_number">Добавить этот номер</string>
     <string name="thread_people_remove">Удалить %1$s</string>

@@ -72,6 +72,9 @@
     <string name="thread_attach_record_video">動画を撮影</string>
     <string name="thread_attach_file">ファイル</string>
     <string name="thread_attach_contact">連絡先</string>
+    <string name="thread_attach_contact_as_text">名前と番号をテキストで</string>
+    <string name="thread_attach_contact_as_file">連絡先ファイル（MMS）</string>
+    <string name="thread_contact_nothing_to_send">この連絡先には電話番号もメールアドレスもありません</string>
     <string name="thread_people_confirm">完了</string>
     <string name="thread_people_add_number">この番号を追加</string>
     <string name="thread_people_remove">%1$sを削除</string>

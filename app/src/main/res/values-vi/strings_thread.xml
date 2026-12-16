@@ -72,6 +72,9 @@
     <string name="thread_attach_record_video">Quay video</string>
     <string name="thread_attach_file">Tệp</string>
     <string name="thread_attach_contact">Người liên hệ</string>
+    <string name="thread_attach_contact_as_text">Tên và số dưới dạng văn bản</string>
+    <string name="thread_attach_contact_as_file">Tệp người liên hệ (MMS)</string>
+    <string name="thread_contact_nothing_to_send">Người liên hệ này không có số điện thoại hoặc email</string>
     <string name="thread_people_confirm">Xong</string>
     <string name="thread_people_add_number">Thêm số này</string>
     <string name="thread_people_remove">Gỡ %1$s</string>

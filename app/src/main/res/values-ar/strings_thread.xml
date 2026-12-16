@@ -82,6 +82,9 @@
     <string name="thread_attach_record_video">سجّل فيديو</string>
     <string name="thread_attach_file">ملف</string>
     <string name="thread_attach_contact">جهة اتصال</string>
+    <string name="thread_attach_contact_as_text">الاسم والرقم كنص</string>
+    <string name="thread_attach_contact_as_file">ملف جهة الاتصال (MMS)</string>
+    <string name="thread_contact_nothing_to_send">لا يوجد رقم أو بريد إلكتروني لجهة الاتصال هذه</string>
     <string name="thread_people_confirm">تم</string>
     <string name="thread_people_add_number">أضف هذا الرقم</string>
     <string name="thread_people_remove">أزِل %1$s</string>
