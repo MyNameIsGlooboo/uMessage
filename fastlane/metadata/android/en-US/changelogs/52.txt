@@ -1,0 +1,3 @@
+• Share a contact from your Contacts app to uMessage and choose: name and number as text (normal SMS), or the contact file (MMS)
+• The same choice is in a chat: Attach > Contact
+• Fixed: attaching a contact file without the contacts permission closed the app
