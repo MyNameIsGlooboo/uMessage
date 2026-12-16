@@ -16,6 +16,7 @@ import com.glooboo.umessage.helpers.AudioPlayerManager
 import com.glooboo.umessage.helpers.ContactText
 import com.glooboo.umessage.helpers.FILE_SIZE_NONE
 import com.glooboo.umessage.helpers.ImageCompressor
+import com.glooboo.umessage.helpers.SharedContactText
 import com.glooboo.umessage.models.Attachment
 import com.glooboo.umessage.models.AttachmentSelection
 import org.fossify.commons.activities.BaseSimpleActivity
@@ -81,9 +82,15 @@ class ThreadAttachmentController(
      * Adds a picked file. The type, size and name are read on a worker thread (a slow provider no longer stalls the
      * screen, I4); the composer changes back on the main thread. A [shared] file (from another app) has its read right
      * end soon, so it is copied into the private cache first and the copy is attached; a failed copy attaches the
-     * shared uri as it is.
+     * shared uri as it is. [onSettled] runs on the main thread once the file is attached or refused.
      */
-    fun add(uri: Uri, knownMimeType: String? = null, knownFilename: String? = null, shared: Boolean = false) {
+    fun add(
+        uri: Uri,
+        knownMimeType: String? = null,
+        knownFilename: String? = null,
+        shared: Boolean = false,
+        onSettled: () -> Unit = {},
+    ) {
         val id = uri.toString()
         // The same shared file again: its copy is still in the composer.
         val alreadyAdded = vm.hasAttachment(id) || (shared && sharedCopies[id]?.let { vm.hasAttachment(it) } == true)
@@ -92,15 +99,18 @@ class ThreadAttachmentController(
             if (shared) {
                 when (val prepared = prepareShared(activity, uri, sizeLimit, alreadyAdded, attachmentsDir)) {
                     is SharedPrepared.Rejected ->
-                        activity.runOnUiThread { applyCheck(uri, id, prepared.check, "", FILE_SIZE_NONE) }
+                        activity.runOnUiThread {
+                            applyCheck(uri, id, prepared.check, "", FILE_SIZE_NONE)
+                            onSettled()
+                        }
                     is SharedPrepared.Copied -> {
                         val copyUri = activity.getMyFileUri(prepared.file)
                         activity.runOnUiThread {
                             sharedCopies[id] = copyUri.toString()
-                            add(copyUri, prepared.mimeType, prepared.filename)
+                            add(copyUri, prepared.mimeType, prepared.filename, onSettled = onSettled)
                         }
                     }
-                    SharedPrepared.Unreadable -> activity.runOnUiThread { add(uri) }
+                    SharedPrepared.Unreadable -> activity.runOnUiThread { add(uri, onSettled = onSettled) }
                 }
                 return@ensureBackgroundThread
             }
@@ -115,7 +125,10 @@ class ThreadAttachmentController(
             // Only a file that is not shrunk keeps its size; the sum is read from there (see [totalTooLarge]).
             val sentAsIs = (check as? AttachmentCheck.Ok)?.takeIf { !it.compress }
             if (sentAsIs != null && size == FILE_SIZE_NONE) size = activity.getFileSizeFromUri(uri)
-            activity.runOnUiThread { applyCheck(uri, id, check, filename, size) }
+            activity.runOnUiThread {
+                applyCheck(uri, id, check, filename, size)
+                onSettled()
+            }
         }
     }
 
@@ -243,6 +256,35 @@ class ThreadAttachmentController(
                 activity.runOnUiThread { onText(text) }
             }
         }
+    }
+
+    /**
+     * Attaches the shared file, then reads it as a contact and offers [onContactText] with its text when it is one.
+     * The file is attached (or refused) first, so closing the question or a rotation loses nothing, and
+     * [removeShared] always finds it.
+     */
+    fun addShared(uri: Uri, onContactText: (String) -> Unit) {
+        add(uri, shared = true, onSettled = {
+            ensureBackgroundThread {
+                val text = SharedContactText.read(activity, uri) ?: return@ensureBackgroundThread
+                activity.runOnUiThread {
+                    if (!activity.isFinishing && !activity.isDestroyed) onContactText(text)
+                }
+            }
+        })
+    }
+
+    /** False when the shared file [uri] was refused (too large), or was removed again. */
+    fun hasShared(uri: Uri): Boolean = sharedAttachments(uri).isNotEmpty()
+
+    /** Removes the shared file [uri] from the composer. */
+    fun removeShared(uri: Uri) = sharedAttachments(uri).forEach { remove(it) }
+
+    /** The attachment of the shared [uri]: its private copy, or the uri itself when it could not be copied. */
+    private fun sharedAttachments(uri: Uri): List<AttachmentSelection> {
+        val id = uri.toString()
+        val copyId = sharedCopies[id]
+        return vm.attachments.filter { it.id == id || it.id == copyId }
     }
 
     /**

@@ -1373,7 +1373,7 @@ open class ThreadActivity : ComposeSimpleActivity() {
         if (intent.extras?.containsKey(THREAD_ATTACHMENT_URI) == true) {
             val uri = intent.getStringExtra(THREAD_ATTACHMENT_URI)?.toUri()
             if (uri != null && IncomingShareGuard.isAllowed(uri, packageName)) {
-                attachmentController.add(uri, shared = true)
+                attachmentController.addShared(uri) { text -> askSharedContactKind(uri, text) }
             }
         } else if (intent.extras?.containsKey(THREAD_ATTACHMENT_URIS) == true) {
             @Suppress("DEPRECATION", "UNCHECKED_CAST")
@@ -1596,15 +1596,35 @@ open class ThreadActivity : ComposeSimpleActivity() {
         ) { handleAttach(it) }
     }
 
+    /** The text and file choices of a contact, shared by the attach sheet and a shared vCard file. */
+    private fun contactKindItems(): List<ChoiceItem<AttachKind>> = listOf(
+        ChoiceItem(getString(R.string.thread_attach_contact_as_text), AttachKind.ContactText),
+        ChoiceItem(getString(R.string.thread_attach_contact_as_file), AttachKind.ContactFile),
+    )
+
     /** TH-22: the Contact entry of the attach sheet asks whether to insert the contact as text or attach a vCard. */
     private fun askContactKind() {
         showChoiceDialog(
-            items = listOf(
-                ChoiceItem(getString(R.string.thread_attach_contact_as_text), AttachKind.ContactText),
-                ChoiceItem(getString(R.string.thread_attach_contact_as_file), AttachKind.ContactFile),
-            ),
+            items = contactKindItems(),
             title = getString(R.string.thread_attach_contact),
         ) { handleAttach(it) }
+    }
+
+    /**
+     * Asks how a shared vCard file should go; text drops the file, any other choice keeps it attached. A file that
+     * was refused (too large) leaves only the text choice.
+     */
+    private fun askSharedContactKind(uri: Uri, text: String) {
+        val attached = attachmentController.hasShared(uri)
+        showChoiceDialog(
+            items = contactKindItems().filter { attached || it.value == AttachKind.ContactText },
+            title = getString(R.string.thread_attach_contact),
+        ) { kind ->
+            if (kind == AttachKind.ContactText) {
+                attachmentController.removeShared(uri)
+                insertOnOwnLine(text)
+            }
+        }
     }
 
     private fun launchCapturePhotoIntent() {

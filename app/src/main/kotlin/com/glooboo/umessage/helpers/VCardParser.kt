@@ -8,16 +8,18 @@ import ezvcard.io.scribe.LogoScribe
 import ezvcard.io.scribe.PhotoScribe
 import ezvcard.parameter.ImageType
 import org.fossify.commons.helpers.ensureBackgroundThread
+import java.io.InputStream
+
+internal fun parseVCards(input: InputStream): List<VCard> =
+    Ezvcard.parse(input)
+        .register(LenientPhotoScribe())
+        .register(LenientLogoScribe())
+        .all()
 
 fun parseVCardFromUri(context: Context, uri: Uri, callback: (vCards: List<VCard>) -> Unit) {
     ensureBackgroundThread {
         val vCards = try {
-            context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                Ezvcard.parse(inputStream)
-                    .register(LenientPhotoScribe())
-                    .register(LenientLogoScribe())
-                    .all()
-            } ?: emptyList()
+            context.contentResolver.openInputStream(uri)?.use { inputStream -> parseVCards(inputStream) } ?: emptyList()
         } catch (e: Exception) {
             emptyList()
         }
