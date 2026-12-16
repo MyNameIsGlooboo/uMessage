@@ -1,0 +1,2 @@
+• Send a contact as text: Attach > Contact now lets you put the name and number in your message, so it can go as a normal SMS. The contact file (MMS) is still there
+• Fixed: attaching a contact file without the contacts permission closed the app
