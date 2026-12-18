@@ -1,0 +1,1 @@
+• A contact sent as text now includes the company and all email addresses, not only the name and numbers
