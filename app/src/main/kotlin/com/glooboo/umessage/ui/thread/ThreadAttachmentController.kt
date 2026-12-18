@@ -249,6 +249,8 @@ class ThreadAttachmentController(
                 contact.getNameToDisplay(),
                 contact.phoneNumbers.map { it.value },
                 contact.emails.map { it.value },
+                // A business contact already shows the company as its name.
+                if (contact.isABusinessContact()) "" else contact.organization.company,
             )
             if (text == null) {
                 activity.toast(R.string.thread_contact_nothing_to_send)

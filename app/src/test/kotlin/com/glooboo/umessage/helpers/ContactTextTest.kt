@@ -60,11 +60,41 @@ class ContactTextTest {
     }
 
     @Test
-    fun emailsAreUsedOnlyWhenThereIsNoUsableNumber() {
-        val emails = listOf(" ali@example.com ", "ali@example.com")
-        assertThat(ContactText.format("Ali", emptyList(), emails)).isEqualTo("Ali\nali@example.com")
+    fun emailsFollowTheNumbers() {
+        val emails = listOf(" ali@example.com ", "ali@example.com", "ali2@example.com")
+        assertThat(ContactText.format("Ali", emptyList(), emails))
+            .isEqualTo("Ali\nali@example.com\nali2@example.com")
         assertThat(ContactText.format("Ali", listOf("+15550001234"), emails))
-            .isEqualTo("Ali\n+15550001234")
+            .isEqualTo("Ali\n+15550001234\nali@example.com\nali2@example.com")
+    }
+
+    @Test
+    fun companyFollowsTheName() {
+        assertThat(ContactText.format("Ali", listOf("+15550001234"), listOf("a@example.com"), " Acme  Ltd "))
+            .isEqualTo("Ali\nAcme Ltd\n+15550001234\na@example.com")
+    }
+
+    @Test
+    fun companyEqualToNameIsShownOnce() {
+        assertThat(ContactText.format("Acme", listOf("+15550001234"), emptyList(), "Acme"))
+            .isEqualTo("Acme\n+15550001234")
+    }
+
+    @Test
+    fun blankNameWithCompanyGivesCompanyFirst() {
+        assertThat(ContactText.format(" ", listOf("+15550001234"), emptyList(), "Acme"))
+            .isEqualTo("Acme\n+15550001234")
+    }
+
+    @Test
+    fun nameEqualToOneOfSeveralEmailsIsDropped() {
+        assertThat(ContactText.format("b@example.com", emptyList(), listOf("a@example.com", "b@example.com")))
+            .isEqualTo("a@example.com\nb@example.com")
+    }
+
+    @Test
+    fun companyAloneIsNotEnoughToSend() {
+        assertThat(ContactText.format("Ali", emptyList(), emptyList(), "Acme")).isNull()
     }
 
     @Test

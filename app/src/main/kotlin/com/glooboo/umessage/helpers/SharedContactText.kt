@@ -20,6 +20,7 @@ object SharedContactText {
                 vCard.parseNameFromVCard().orEmpty(),
                 vCard.telephoneNumbers.mapNotNull { it.text ?: it.uri?.number },
                 vCard.emails.mapNotNull { it.value },
+                vCard.organization?.values?.firstOrNull().orEmpty(),
             )
         }
         return if (texts.isEmpty()) null else texts.joinToString("\n")

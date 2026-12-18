@@ -41,6 +41,23 @@ class SharedContactTextTest {
     }
 
     @Test
+    fun numbersEmailsAndCompanyAreAllKept() {
+        val cards = parse(
+            "BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ali\r\nORG:Acme;Sales\r\nTEL:+15550001234\r\n" +
+                "EMAIL:a@example.com\r\nADR:;;1 Main St;;;;\r\nNOTE:private\r\nEND:VCARD\r\n",
+        )
+
+        assertThat(SharedContactText.format(cards)).isEqualTo("Ali\nAcme\n+15550001234\na@example.com")
+    }
+
+    @Test
+    fun companyWithoutNumberOrEmailGivesNull() {
+        val cards = parse("BEGIN:VCARD\r\nVERSION:3.0\r\nFN:Ali\r\nORG:Acme\r\nEND:VCARD\r\n")
+
+        assertThat(SharedContactText.format(cards)).isNull()
+    }
+
+    @Test
     fun persianNameIsKept() {
         val cards = parse(card("کاربر نمونه", tel = "+15550001234"))
 

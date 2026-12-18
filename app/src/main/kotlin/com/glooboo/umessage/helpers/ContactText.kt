@@ -1,26 +1,27 @@
 package com.glooboo.umessage.helpers
 
-/** A contact as plain SMS text: the name, then one number per line (emails only when it has no number). */
+/** A contact as plain SMS text: the name, the company, then one number per line, then one email per line. */
 object ContactText {
     private const val MAX_NAME_LENGTH = 60
     private const val KEPT_SIGNS = "+*#,;"
 
-    fun format(name: String, numbers: List<String>, emails: List<String>): String? {
+    fun format(name: String, numbers: List<String>, emails: List<String>, company: String = ""): String? {
         val cleanedNumbers = numbers.map { cleanNumber(it) }.filter { it.isNotEmpty() }.distinct()
         val cleanedEmails = emails.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        if (cleanedNumbers.isEmpty() && cleanedEmails.isEmpty()) return null
 
         val cleanedName = limitName(collapseWhitespace(name))
         val nameAsNumber = if (isNumberOnly(cleanedName)) cleanNumber(cleanedName) else null
         val dropName = cleanedName.isEmpty() ||
             (nameAsNumber != null && nameAsNumber in cleanedNumbers) ||
-            (cleanedEmails.size == 1 && cleanedName == cleanedEmails[0])
+            cleanedName in cleanedEmails
+        val cleanedCompany = limitName(collapseWhitespace(company))
 
-        val recipients = if (cleanedNumbers.isNotEmpty()) cleanedNumbers else cleanedEmails
-        if (recipients.isEmpty()) return null
-
-        val lines = ArrayList<String>(recipients.size + 1)
+        val lines = ArrayList<String>(cleanedNumbers.size + cleanedEmails.size + 2)
         if (!dropName) lines.add(cleanedName)
-        lines.addAll(recipients)
+        if (cleanedCompany.isNotEmpty() && cleanedCompany != cleanedName) lines.add(cleanedCompany)
+        lines.addAll(cleanedNumbers)
+        lines.addAll(cleanedEmails)
         return lines.joinToString("\n")
     }
 
